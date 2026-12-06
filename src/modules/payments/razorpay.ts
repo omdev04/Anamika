@@ -3,13 +3,14 @@ import Razorpay from "razorpay";
 import {
   OrderStatus,
   PaymentStatus,
+  Prisma,
   ReservationStatus,
   StockMovementType,
 } from "@prisma/client";
 import { decryptSecret } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { verifyOrderAccessToken } from "@/modules/checkout/service";
-import { transitionOrderStatus } from "@/modules/orders/state-machine";
+import { isValidOrderTransition } from "@/modules/orders/state-machine";
 
 export class RazorpayConfigError extends Error {
   readonly statusCode = 500;
@@ -218,17 +219,29 @@ export async function createRazorpayOrder(order: {
   };
 }
 
-async function commitCapturedPayment(params: {
-  orderId: string;
-  existingPaymentId?: string;
-  razorpayOrderId?: string;
-  razorpayPaymentId: string;
-  amountRupees: string;
-  currency: string;
-  rawPayloadJson: string;
-  note: string;
-}): Promise<OrderStatus> {
-  const order = await prisma.order.findUnique({
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "P2002"
+  );
+}
+
+async function commitCapturedPaymentWithTx(
+  tx: Prisma.TransactionClient,
+  params: {
+    orderId: string;
+    existingPaymentId?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId: string;
+    amountRupees: string;
+    currency: string;
+    rawPayloadJson: string;
+    note: string;
+  }
+): Promise<OrderStatus> {
+  const order = await tx.order.findUnique({
     where: { id: params.orderId },
     select: {
       id: true,
@@ -242,53 +255,55 @@ async function commitCapturedPayment(params: {
     throw new RazorpayOrderNotFoundError(`Order ${params.orderId} not found`);
   }
 
-  await prisma.$transaction(async (tx) => {
-    if (params.existingPaymentId) {
-      await tx.payment.update({
-        where: { id: params.existingPaymentId },
-        data: {
-          providerPaymentId: params.razorpayPaymentId,
-          status: PaymentStatus.PAID,
-          capturedAt: new Date(),
-          rawPayloadJson: params.rawPayloadJson,
-        },
-      });
-    } else {
-      await tx.payment.create({
-        data: {
-          orderId: params.orderId,
-          provider: "RAZORPAY",
-          providerOrderId: params.razorpayOrderId ?? null,
-          providerPaymentId: params.razorpayPaymentId,
-          amount: params.amountRupees,
-          currency: params.currency,
-          status: PaymentStatus.PAID,
-          capturedAt: new Date(),
-          rawPayloadJson: params.rawPayloadJson,
-        },
-      });
-    }
+  if (order.paymentStatus === PaymentStatus.PAID) {
+    return order.orderStatus;
+  }
 
-    if (order.paymentStatus !== PaymentStatus.PAID) {
-      await tx.order.update({
-        where: { id: params.orderId },
-        data: { paymentStatus: PaymentStatus.PAID },
-      });
-    }
-
-    const reservations = await tx.inventoryReservation.findMany({
-      where: {
-        orderId: params.orderId,
-        status: ReservationStatus.ACTIVE,
+  if (params.existingPaymentId) {
+    await tx.payment.update({
+      where: { id: params.existingPaymentId },
+      data: {
+        providerPaymentId: params.razorpayPaymentId,
+        status: PaymentStatus.PAID,
+        capturedAt: new Date(),
+        rawPayloadJson: params.rawPayloadJson,
       },
     });
+  } else {
+    await tx.payment.create({
+      data: {
+        orderId: params.orderId,
+        provider: "RAZORPAY",
+        providerOrderId: params.razorpayOrderId ?? null,
+        providerPaymentId: params.razorpayPaymentId,
+        amount: params.amountRupees,
+        currency: params.currency,
+        status: PaymentStatus.PAID,
+        capturedAt: new Date(),
+        rawPayloadJson: params.rawPayloadJson,
+      },
+    });
+  }
 
-    for (const res of reservations) {
-      await tx.inventoryReservation.update({
-        where: { id: res.id },
-        data: { status: ReservationStatus.COMMITTED },
-      });
+  await tx.order.update({
+    where: { id: params.orderId },
+    data: { paymentStatus: PaymentStatus.PAID },
+  });
 
+  const reservations = await tx.inventoryReservation.findMany({
+    where: {
+      orderId: params.orderId,
+      status: ReservationStatus.ACTIVE,
+    },
+  });
+
+  for (const res of reservations) {
+    const claimed = await tx.inventoryReservation.updateMany({
+      where: { id: res.id, status: ReservationStatus.ACTIVE },
+      data: { status: ReservationStatus.COMMITTED },
+    });
+
+    if (claimed.count > 0) {
       await tx.inventory.update({
         where: { variantId: res.variantId },
         data: {
@@ -308,13 +323,25 @@ async function commitCapturedPayment(params: {
         },
       });
     }
-  });
+  }
 
   let finalOrderStatus = order.orderStatus;
-  if (order.orderStatus === OrderStatus.PENDING_PAYMENT) {
-    const updated = await transitionOrderStatus(params.orderId, OrderStatus.CONFIRMED, {
-      note: params.note,
+  if (isValidOrderTransition(order.orderStatus, OrderStatus.CONFIRMED)) {
+    const updated = await tx.order.update({
+      where: { id: params.orderId },
+      data: { orderStatus: OrderStatus.CONFIRMED },
     });
+
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: params.orderId,
+        fromStatus: order.orderStatus,
+        toStatus: OrderStatus.CONFIRMED,
+        note: params.note,
+        changedById: null,
+      },
+    });
+
     finalOrderStatus = updated.orderStatus;
   }
 
@@ -371,6 +398,20 @@ export async function verifyAndReconcileRazorpayPayment(input: {
     }
   }
 
+  const existingPayment = await prisma.payment.findFirst({
+    where: {
+      orderId: order.id,
+      providerOrderId: input.razorpayOrderId,
+    },
+  });
+
+  if (!existingPayment) {
+    throw new RazorpayVerificationError(
+      "Razorpay order does not belong to this order",
+      400
+    );
+  }
+
   const client = new Razorpay({
     key_id: config.keyId,
     key_secret: config.keySecret,
@@ -381,24 +422,30 @@ export async function verifyAndReconcileRazorpayPayment(input: {
     throw new RazorpayVerificationError("Payment does not match Razorpay order", 400);
   }
 
-  const existingPayment = await prisma.payment.findFirst({
-    where: {
-      orderId: order.id,
-      providerOrderId: input.razorpayOrderId,
-    },
-  });
+  const expectedAmountPaise = Math.round(Number(order.grandTotal) * 100);
+  const actualAmountPaise = Number(rzpPayment.amount);
+  const actualCurrency = String(rzpPayment.currency || "").toUpperCase();
+
+  if (actualAmountPaise !== expectedAmountPaise || actualCurrency !== "INR") {
+    throw new RazorpayVerificationError(
+      "Payment amount or currency mismatch",
+      400
+    );
+  }
 
   if (rzpPayment.status === "captured") {
-    const finalStatus = await commitCapturedPayment({
-      orderId: order.id,
-      existingPaymentId: existingPayment?.id,
-      razorpayOrderId: input.razorpayOrderId,
-      razorpayPaymentId: input.razorpayPaymentId,
-      amountRupees: Number(order.grandTotal).toFixed(2),
-      currency: String(rzpPayment.currency || "INR"),
-      rawPayloadJson: JSON.stringify(rzpPayment),
-      note: `Payment ${input.razorpayPaymentId} verified & captured via Razorpay`,
-    });
+    const finalStatus = await prisma.$transaction((tx) =>
+      commitCapturedPaymentWithTx(tx, {
+        orderId: order.id,
+        existingPaymentId: existingPayment.id,
+        razorpayOrderId: input.razorpayOrderId,
+        razorpayPaymentId: input.razorpayPaymentId,
+        amountRupees: Number(order.grandTotal).toFixed(2),
+        currency: actualCurrency,
+        rawPayloadJson: JSON.stringify(rzpPayment),
+        note: `Payment ${input.razorpayPaymentId} verified & captured via Razorpay`,
+      })
+    );
 
     return {
       verified: true,
@@ -525,17 +572,24 @@ export async function handleRazorpayWebhook(
 
   const targetOrderId = existingPayment?.orderId || noteOrderId;
 
-  await prisma.paymentWebhookEvent.create({
-    data: {
-      provider: "RAZORPAY",
-      providerEventId,
-      eventType,
-      payloadJson: rawBody,
-      processedAt: new Date(),
-    },
-  });
-
   if (!targetOrderId || !razorpayPaymentId) {
+    try {
+      await prisma.paymentWebhookEvent.create({
+        data: {
+          provider: "RAZORPAY",
+          providerEventId,
+          eventType,
+          payloadJson: rawBody,
+          processedAt: new Date(),
+        },
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        return { deduplicated: true, eventType };
+      }
+      throw error;
+    }
+
     return {
       deduplicated: false,
       eventType,
@@ -544,21 +598,66 @@ export async function handleRazorpayWebhook(
   }
 
   if (eventType === "payment.captured" || eventType === "order.paid") {
-    const amountRupees =
-      typeof paymentEntity?.amount === "number"
-        ? (paymentEntity.amount / 100).toFixed(2)
-        : "0.00";
-
-    await commitCapturedPayment({
-      orderId: targetOrderId,
-      existingPaymentId: existingPayment?.id,
-      razorpayOrderId,
-      razorpayPaymentId,
-      amountRupees,
-      currency: paymentEntity?.currency || "INR",
-      rawPayloadJson: rawBody,
-      note: `Payment ${razorpayPaymentId} captured via Razorpay webhook (${eventType})`,
+    const order = await prisma.order.findUnique({
+      where: { id: targetOrderId },
+      select: {
+        id: true,
+        orderStatus: true,
+        paymentStatus: true,
+        grandTotal: true,
+      },
     });
+
+    if (!order) {
+      throw new RazorpayOrderNotFoundError(`Order ${targetOrderId} not found`);
+    }
+
+    const expectedAmountPaise = Math.round(Number(order.grandTotal) * 100);
+    const actualAmountPaise = paymentEntity?.amount;
+    const actualCurrency = String(paymentEntity?.currency || "").toUpperCase();
+
+    if (
+      typeof actualAmountPaise !== "number" ||
+      actualAmountPaise !== expectedAmountPaise ||
+      actualCurrency !== "INR"
+    ) {
+      throw new RazorpayVerificationError(
+        "Webhook payment amount or currency mismatch",
+        400
+      );
+    }
+
+    const amountRupees = (actualAmountPaise / 100).toFixed(2);
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.paymentWebhookEvent.create({
+          data: {
+            provider: "RAZORPAY",
+            providerEventId,
+            eventType,
+            payloadJson: rawBody,
+            processedAt: new Date(),
+          },
+        });
+
+        await commitCapturedPaymentWithTx(tx, {
+          orderId: targetOrderId,
+          existingPaymentId: existingPayment?.id,
+          razorpayOrderId,
+          razorpayPaymentId,
+          amountRupees,
+          currency: actualCurrency,
+          rawPayloadJson: rawBody,
+          note: `Payment ${razorpayPaymentId} captured via Razorpay webhook (${eventType})`,
+        });
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        return { deduplicated: true, eventType };
+      }
+      throw error;
+    }
 
     return { deduplicated: false, eventType };
   }
@@ -569,43 +668,77 @@ export async function handleRazorpayWebhook(
       select: { id: true, paymentStatus: true },
     });
 
-    await prisma.$transaction(async (tx) => {
-      if (existingPayment) {
-        await tx.payment.update({
-          where: { id: existingPayment.id },
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.paymentWebhookEvent.create({
           data: {
-            providerPaymentId: razorpayPaymentId,
-            status: PaymentStatus.FAILED,
-            rawPayloadJson: rawBody,
-          },
-        });
-      } else {
-        await tx.payment.create({
-          data: {
-            orderId: targetOrderId,
             provider: "RAZORPAY",
-            providerOrderId: razorpayOrderId ?? null,
-            providerPaymentId: razorpayPaymentId,
-            amount:
-              typeof paymentEntity?.amount === "number"
-                ? (paymentEntity.amount / 100).toFixed(2)
-                : "0.00",
-            currency: paymentEntity?.currency || "INR",
-            status: PaymentStatus.FAILED,
-            rawPayloadJson: rawBody,
+            providerEventId,
+            eventType,
+            payloadJson: rawBody,
+            processedAt: new Date(),
           },
         });
-      }
 
-      if (order && order.paymentStatus !== PaymentStatus.PAID) {
-        await tx.order.update({
-          where: { id: targetOrderId },
-          data: { paymentStatus: PaymentStatus.FAILED },
-        });
+        if (existingPayment) {
+          await tx.payment.update({
+            where: { id: existingPayment.id },
+            data: {
+              providerPaymentId: razorpayPaymentId,
+              status: PaymentStatus.FAILED,
+              rawPayloadJson: rawBody,
+            },
+          });
+        } else {
+          await tx.payment.create({
+            data: {
+              orderId: targetOrderId,
+              provider: "RAZORPAY",
+              providerOrderId: razorpayOrderId ?? null,
+              providerPaymentId: razorpayPaymentId,
+              amount:
+                typeof paymentEntity?.amount === "number"
+                  ? (paymentEntity.amount / 100).toFixed(2)
+                  : "0.00",
+              currency: paymentEntity?.currency || "INR",
+              status: PaymentStatus.FAILED,
+              rawPayloadJson: rawBody,
+            },
+          });
+        }
+
+        if (order && order.paymentStatus !== PaymentStatus.PAID) {
+          await tx.order.update({
+            where: { id: targetOrderId },
+            data: { paymentStatus: PaymentStatus.FAILED },
+          });
+        }
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        return { deduplicated: true, eventType };
       }
-    });
+      throw error;
+    }
 
     return { deduplicated: false, eventType };
+  }
+
+  try {
+    await prisma.paymentWebhookEvent.create({
+      data: {
+        provider: "RAZORPAY",
+        providerEventId,
+        eventType,
+        payloadJson: rawBody,
+        processedAt: new Date(),
+      },
+    });
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return { deduplicated: true, eventType };
+    }
+    throw error;
   }
 
   return { deduplicated: false, eventType, ignored: true };

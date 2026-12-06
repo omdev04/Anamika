@@ -36,6 +36,7 @@ const { mockPrisma, mockRazorpayPaymentsFetch, mockRazorpayOrdersCreate } = vi.h
     inventoryReservation: {
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     inventory: {
       update: vi.fn(),
@@ -256,6 +257,7 @@ describe("Razorpay Payments & Idempotent Webhooks", () => {
         status: ReservationStatus.ACTIVE,
       },
     ]);
+    mockPrisma.inventoryReservation.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.order.update.mockResolvedValue({
       id: "ord_cap_1",
       orderStatus: OrderStatus.CONFIRMED,
@@ -323,8 +325,8 @@ describe("Razorpay Payments & Idempotent Webhooks", () => {
       })
     );
 
-    expect(mockPrisma.inventoryReservation.update).toHaveBeenCalledWith({
-      where: { id: "res_1" },
+    expect(mockPrisma.inventoryReservation.updateMany).toHaveBeenCalledWith({
+      where: { id: "res_1", status: ReservationStatus.ACTIVE },
       data: { status: ReservationStatus.COMMITTED },
     });
 
@@ -457,5 +459,131 @@ describe("Razorpay Payments & Idempotent Webhooks", () => {
         data: { paymentStatus: PaymentStatus.FAILED },
       })
     );
+  });
+
+  it("rejects verify when razorpayOrderId does not belong to the order (cross-order substitution)", async () => {
+    const rzpOrderId = "order_other_orders_rzp";
+    const rzpPaymentId = "pay_valid_for_other_order";
+    const sig = signPayment(rzpOrderId, rzpPaymentId);
+
+    mockPrisma.order.findUnique.mockResolvedValue({
+      id: "ord_target_1",
+      orderNumber: "AG-TARGET-1",
+      orderStatus: OrderStatus.PENDING_PAYMENT,
+      paymentStatus: PaymentStatus.PENDING,
+      grandTotal: "1999.00",
+    });
+    mockPrisma.payment.findFirst.mockResolvedValue(null);
+
+    const req = new Request("http://localhost/api/payments/razorpay/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: "ord_target_1",
+        razorpayOrderId: rzpOrderId,
+        razorpayPaymentId: rzpPaymentId,
+        razorpaySignature: sig,
+      }),
+    });
+
+    const res = await verifyPost(req);
+    expect([400, 403]).toContain(res.status);
+    expect(mockRazorpayPaymentsFetch).not.toHaveBeenCalled();
+    expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    expect(mockPrisma.payment.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects verify when Razorpay payment amount does not match order grandTotal", async () => {
+    const rzpOrderId = "order_amt_mismatch";
+    const rzpPaymentId = "pay_amt_mismatch";
+    const sig = signPayment(rzpOrderId, rzpPaymentId);
+
+    mockPrisma.order.findUnique.mockResolvedValue({
+      id: "ord_amt_1",
+      orderNumber: "AG-AMT-1",
+      orderStatus: OrderStatus.PENDING_PAYMENT,
+      paymentStatus: PaymentStatus.PENDING,
+      grandTotal: "2500.00",
+    });
+    mockPrisma.payment.findFirst.mockResolvedValue({
+      id: "pmt_amt_1",
+      orderId: "ord_amt_1",
+      providerOrderId: rzpOrderId,
+      status: PaymentStatus.PENDING,
+    });
+    mockRazorpayPaymentsFetch.mockResolvedValue({
+      id: rzpPaymentId,
+      order_id: rzpOrderId,
+      amount: 10000, // 100 INR instead of 2500 INR
+      currency: "INR",
+      status: "captured",
+    });
+
+    const req = new Request("http://localhost/api/payments/razorpay/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: "ord_amt_1",
+        razorpayOrderId: rzpOrderId,
+        razorpayPaymentId: rzpPaymentId,
+        razorpaySignature: sig,
+      }),
+    });
+
+    const res = await verifyPost(req);
+    expect(res.status).toBe(400);
+    expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    expect(mockPrisma.payment.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects payment.captured webhook when amount does not match order grandTotal and does not record webhook event", async () => {
+    const rawBody = JSON.stringify({
+      id: "evt_amt_mismatch_1",
+      event: "payment.captured",
+      payload: {
+        payment: {
+          entity: {
+            id: "pay_rzp_bad_amt",
+            order_id: "order_rzp_bad_amt",
+            amount: 50000,
+            currency: "INR",
+            status: "captured",
+            notes: {
+              orderId: "ord_bad_amt",
+            },
+          },
+        },
+      },
+    });
+
+    mockPrisma.paymentWebhookEvent.findUnique.mockResolvedValue(null);
+    mockPrisma.payment.findFirst.mockResolvedValue({
+      id: "pmt_bad_amt",
+      orderId: "ord_bad_amt",
+      providerOrderId: "order_rzp_bad_amt",
+      status: PaymentStatus.PENDING,
+    });
+    mockPrisma.order.findUnique.mockResolvedValue({
+      id: "ord_bad_amt",
+      orderNumber: "AG-BAD-AMT",
+      orderStatus: OrderStatus.PENDING_PAYMENT,
+      paymentStatus: PaymentStatus.PENDING,
+      grandTotal: "1999.00",
+    });
+
+    const req = new Request("http://localhost/api/webhooks/razorpay", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-razorpay-signature": signWebhookBody(rawBody),
+      },
+      body: rawBody,
+    });
+
+    const res = await webhookPost(req);
+    expect(res.status).toBe(400);
+    expect(mockPrisma.paymentWebhookEvent.create).not.toHaveBeenCalled();
+    expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    expect(mockPrisma.payment.update).not.toHaveBeenCalled();
   });
 });
