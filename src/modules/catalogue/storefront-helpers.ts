@@ -1,0 +1,140 @@
+import { PublishStatus } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import {
+  queryStorefrontProducts,
+  type ProductQueryFilters,
+} from "@/modules/catalogue/service";
+
+export interface StorefrontTaxonomyItem {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+}
+
+export interface StorefrontAttributeFilters {
+  sizes: Array<{ label: string; value: string }>;
+  colours: Array<{ label: string; value: string }>;
+  materials: Array<{ label: string; value: string }>;
+}
+
+/**
+ * Safely queries storefront products, returning an empty paginated result if MySQL is unavailable.
+ */
+export async function safeQueryStorefrontProducts(filters: ProductQueryFilters = {}) {
+  if (!process.env.DATABASE_URL) {
+    return {
+      items: [],
+      total: 0,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 20,
+      totalPages: 1,
+    };
+  }
+  try {
+    return await queryStorefrontProducts(filters);
+  } catch {
+    return {
+      items: [],
+      total: 0,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 20,
+      totalPages: 1,
+    };
+  }
+}
+
+/**
+ * Safely fetches active categories and professions for storefront navigation and filters.
+ */
+export async function safeGetStorefrontTaxonomies(): Promise<{
+  categories: StorefrontTaxonomyItem[];
+  professions: StorefrontTaxonomyItem[];
+  attributes: StorefrontAttributeFilters;
+}> {
+  if (!process.env.DATABASE_URL) {
+    return {
+      categories: [],
+      professions: [],
+      attributes: { sizes: [], colours: [], materials: [] },
+    };
+  }
+  try {
+    const [categories, professions, attrValues] = await Promise.all([
+      prisma.category.findMany({
+        where: { status: PublishStatus.PUBLISHED, archivedAt: null },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: { id: true, name: true, slug: true, description: true },
+      }),
+      prisma.profession.findMany({
+        where: { status: PublishStatus.PUBLISHED },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: { id: true, name: true, slug: true, description: true },
+      }),
+      prisma.attributeValue.findMany({
+        where: { archivedAt: null },
+        orderBy: { sortOrder: "asc" },
+        select: {
+          value: true,
+          slug: true,
+          attribute: { select: { slug: true } },
+        },
+      }),
+    ]);
+
+    const sizes: Array<{ label: string; value: string }> = [];
+    const colours: Array<{ label: string; value: string }> = [];
+    const materials: Array<{ label: string; value: string }> = [];
+
+    for (const av of attrValues) {
+      const attrSlug = av.attribute.slug;
+      const item = { label: av.value, value: av.slug };
+      if (attrSlug === "size") sizes.push(item);
+      else if (attrSlug === "colour" || attrSlug === "color") colours.push(item);
+      else if (attrSlug === "material" || attrSlug === "fabric") materials.push(item);
+    }
+
+    return {
+      categories,
+      professions,
+      attributes: { sizes, colours, materials },
+    };
+  } catch {
+    return {
+      categories: [],
+      professions: [],
+      attributes: { sizes: [], colours: [], materials: [] },
+    };
+  }
+}
+
+export async function safeGetPublishedFaqs() {
+  if (!process.env.DATABASE_URL) return [];
+  try {
+    return await prisma.faq.findMany({
+      where: { status: PublishStatus.PUBLISHED },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: { id: true, question: true, answer: true, category: true },
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function safeGetPolicyPage(slug: string) {
+  if (!process.env.DATABASE_URL) return null;
+  try {
+    return await prisma.page.findFirst({
+      where: { slug, status: PublishStatus.PUBLISHED },
+      select: {
+        title: true,
+        slug: true,
+        contentMarkdown: true,
+        metaTitle: true,
+        metaDescription: true,
+      },
+    });
+  } catch {
+    return null;
+  }
+}

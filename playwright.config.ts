@@ -22,8 +22,10 @@ export default defineConfig({
     {
       name: "tablet-chrome",
       use: {
-        ...devices["iPad Mini"],
+        ...devices["Desktop Chrome"],
         viewport: { width: 768, height: 1024 },
+        hasTouch: true,
+        isMobile: true,
       },
     },
     {
@@ -34,4 +36,10 @@ export default defineConfig({
       },
     },
   ],
+  webServer: {
+    command: "npm run start",
+    url: "http://localhost:3000",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120000,
+  },
 });

@@ -1,0 +1,310 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AlertTriangle, Check, MessageCircle, Ruler, ShoppingBag } from "lucide-react";
+import { formatInr } from "./ProductCard";
+import { SizeChartModal } from "./SizeChartModal";
+
+export interface VariantAttributeGroup {
+  id: string;
+  name: string;
+  slug: string;
+  type: string;
+  values: Array<{
+    id: string;
+    value: string;
+    slug: string;
+    hexCode: string | null;
+  }>;
+}
+
+export interface ProductVariantOption {
+  id: string;
+  sku: string;
+  price: number;
+  compareAtPrice: number | null;
+  attributeValueIds: string[];
+  availableStock: number;
+  allowBackorder: boolean;
+}
+
+interface VariantSelectorProps {
+  productName: string;
+  basePrice: number;
+  compareAtPrice: number | null;
+  isCustomisable: boolean;
+  whatsappNumber: string;
+  attributeGroups: VariantAttributeGroup[];
+  variants: ProductVariantOption[];
+}
+
+export function VariantSelector({
+  productName,
+  basePrice,
+  compareAtPrice,
+  isCustomisable,
+  whatsappNumber,
+  attributeGroups,
+  variants,
+}: VariantSelectorProps) {
+  const initialSelections = useMemo(() => {
+    const firstAvailable =
+      variants.find((v) => v.allowBackorder || v.availableStock > 0) ?? variants[0];
+    const map: Record<string, string> = {};
+    if (firstAvailable) {
+      for (const group of attributeGroups) {
+        const match = group.values.find((val) =>
+          firstAvailable.attributeValueIds.includes(val.id)
+        );
+        if (match) {
+          map[group.id] = match.id;
+        }
+      }
+    }
+    return map;
+  }, [attributeGroups, variants]);
+
+  const [selected, setSelected] = useState<Record<string, string>>(initialSelections);
+  const [customText, setCustomText] = useState("");
+  const [sizeModalOpen, setSizeModalOpen] = useState(false);
+  const [addedNotice, setAddedNotice] = useState(false);
+
+  const selectedVariant = useMemo(() => {
+    if (variants.length === 0) return null;
+    return (
+      variants.find((variant) =>
+        attributeGroups.every(
+          (group) =>
+            !selected[group.id] || variant.attributeValueIds.includes(selected[group.id])
+        )
+      ) ?? null
+    );
+  }, [attributeGroups, selected, variants]);
+
+  const isValueAvailable = (groupId: string, valueId: string): boolean => {
+    if (variants.length === 0) return true;
+    const candidate = { ...selected, [groupId]: valueId };
+    return variants.some((variant) => {
+      const inStock = variant.allowBackorder || variant.availableStock > 0;
+      if (!inStock) return false;
+      return attributeGroups.every((group) => {
+        const chosen = candidate[group.id];
+        if (!chosen) return true;
+        return variant.attributeValueIds.includes(chosen);
+      });
+    });
+  };
+
+  const displayPrice = selectedVariant ? selectedVariant.price : basePrice;
+  const displayCompareAt = selectedVariant ? selectedVariant.compareAtPrice : compareAtPrice;
+  const inStock = selectedVariant
+    ? selectedVariant.allowBackorder || selectedVariant.availableStock > 0
+    : variants.length === 0;
+
+  const whatsappDigits = whatsappNumber.replace(/\D/g, "") || "919876543210";
+  const selectedLabels = attributeGroups
+    .map((g) => g.values.find((v) => v.id === selected[g.id])?.value)
+    .filter(Boolean)
+    .join(", ");
+
+  const whatsappHref = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+    `Hello! I want to enquire about ${productName}${
+      selectedLabels ? ` (${selectedLabels})` : ""
+    }${selectedVariant ? ` [SKU: ${selectedVariant.sku}]` : ""}${
+      customText.trim() ? ` - Customisation: ${customText.trim()}` : ""
+    }.`
+  )}`;
+
+  const handleAddAction = () => {
+    setAddedNotice(true);
+    window.setTimeout(() => setAddedNotice(false), 3000);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="font-mono text-2xl font-bold text-brand-primary sm:text-3xl">
+          {formatInr(displayPrice)}
+        </span>
+        {displayCompareAt && displayCompareAt > displayPrice && (
+          <span className="font-mono text-base text-brand-muted line-through">
+            {formatInr(displayCompareAt)}
+          </span>
+        )}
+        <span
+          className={`rounded-full px-3 py-1 font-heading text-xs font-semibold ${
+            inStock
+              ? "bg-brand-mint text-brand-secondary"
+              : "bg-brand-accent/15 text-brand-accent"
+          }`}
+        >
+          {inStock ? "In Stock" : "Out of Stock"}
+        </span>
+      </div>
+
+      {selectedVariant && (
+        <p className="font-mono text-xs text-brand-muted">SKU: {selectedVariant.sku}</p>
+      )}
+
+      {attributeGroups.map((group) => (
+        <div key={group.id}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-heading text-xs font-bold uppercase tracking-wider text-brand-primary">
+              {group.name}
+            </span>
+            {group.slug === "size" && (
+              <button
+                type="button"
+                onClick={() => setSizeModalOpen(true)}
+                className="inline-flex min-h-[36px] items-center gap-1 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-4"
+              >
+                <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+                Size Chart
+              </button>
+            )}
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            {group.values.map((val) => {
+              const isSelected = selected[group.id] === val.id;
+              const available = isValueAvailable(group.id, val.id);
+
+              return (
+                <button
+                  key={val.id}
+                  type="button"
+                  disabled={!available}
+                  onClick={() =>
+                    setSelected((prev) => ({
+                      ...prev,
+                      [group.id]: val.id,
+                    }))
+                  }
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 font-heading text-xs font-semibold transition ${
+                    isSelected
+                      ? "border-brand-primary bg-brand-primary text-white"
+                      : available
+                      ? "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
+                      : "cursor-not-allowed border-brand-border/60 bg-gray-100 text-gray-400 line-through"
+                  }`}
+                >
+                  {val.hexCode && (
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-black/15"
+                      style={{ backgroundColor: val.hexCode }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{val.value}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {attributeGroups.every((g) => g.slug !== "size") && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setSizeModalOpen(true)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-4"
+          >
+            <Ruler className="h-4 w-4" aria-hidden="true" />
+            Check Size Chart Before Ordering
+          </button>
+        </div>
+      )}
+
+      {isCustomisable && (
+        <div>
+          <label
+            htmlFor="custom-embroidery-input"
+            className="block font-heading text-xs font-bold uppercase tracking-wider text-brand-primary"
+          >
+            Custom Embroidery / Name Plate Text (Optional)
+          </label>
+          <input
+            id="custom-embroidery-input"
+            type="text"
+            maxLength={40}
+            value={customText}
+            onChange={(e) => setCustomText(e.target.value)}
+            placeholder="e.g. Dr. Anamika Sharma — Dept. of Surgery"
+            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-brand-border bg-white px-3.5 text-sm text-brand-text focus:border-brand-secondary focus:outline-none"
+          />
+        </div>
+      )}
+
+      <div className="flex items-start gap-2.5 rounded-xl border border-brand-accent/40 bg-brand-accent/10 p-3.5 text-xs font-semibold text-brand-primary">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
+        <p>No replacement or return. Please check the size chart before ordering.</p>
+      </div>
+
+      <div className="hidden gap-3 md:flex">
+        <button
+          type="button"
+          disabled={!inStock}
+          onClick={handleAddAction}
+          className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {addedNotice ? (
+            <>
+              <Check className="h-4 w-4" aria-hidden="true" />
+              <span>Selected for Order</span>
+            </>
+          ) : (
+            <>
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <span>{inStock ? "Add to Bag" : "Out of Stock"}</span>
+            </>
+          )}
+        </button>
+
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-primary px-5 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          <span>WhatsApp Order</span>
+        </a>
+      </div>
+
+      {/* Sticky Mobile CTA Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-brand-border bg-white/95 p-3 backdrop-blur md:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-heading text-xs font-semibold text-brand-primary">
+              {productName}
+            </p>
+            <p className="font-mono text-sm font-bold text-brand-secondary">
+              {formatInr(displayPrice)}
+            </p>
+          </div>
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Order via WhatsApp"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-brand-primary px-3 font-heading text-xs font-semibold text-brand-primary"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          </a>
+          <button
+            type="button"
+            disabled={!inStock}
+            onClick={handleAddAction}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-brand-primary-button px-5 font-heading text-xs font-semibold text-brand-button-text disabled:opacity-50"
+          >
+            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            <span>{addedNotice ? "Added" : inStock ? "Add to Bag" : "Sold Out"}</span>
+          </button>
+        </div>
+      </div>
+
+      <SizeChartModal open={sizeModalOpen} onClose={() => setSizeModalOpen(false)} />
+    </div>
+  );
+}
