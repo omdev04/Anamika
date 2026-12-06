@@ -280,10 +280,11 @@ describe("validateAndSanitizeUpload", () => {
       expect(cleaned).not.toContain("`");
     }
 
-    // 2. Uppercase SMIL tag + semicolon-separated values
+    // 2. Uppercase SMIL tag + semicolon-separated values (including entity-encoded schemes)
     const smilUpperSvg = `<svg xmlns="http://www.w3.org/2000/svg">
       <SET attributeName="onmouseover" to="alert(1)" />
       <ANIMATE attributeName="fill" values="0;javascript:alert(2)" />
+      <ANIMATE attributeName="fill" values="0;&#x6a;avascript:alert(3)" to="javascript&colon;alert(4)" />
       <rect width="10" height="10" />
     </svg>`;
     const smilUpperRes = validateAndSanitizeUpload({
@@ -297,6 +298,8 @@ describe("validateAndSanitizeUpload", () => {
       const cleaned = smilUpperRes.buffer.toString("utf8");
       expect(cleaned).not.toMatch(/<SET/i);
       expect(cleaned).not.toMatch(/javascript:/i);
+      expect(cleaned).not.toMatch(/&#x6a;/i);
+      expect(cleaned).not.toMatch(/&colon;/i);
       expect(cleaned).toContain("<rect");
     }
 

@@ -178,24 +178,28 @@ function isSafeDataImageUri(compactLowerValue: string): boolean {
   return /^data:image\/(?:png|jpeg|jpg|webp|gif|x-icon)(?:;|,)/i.test(compactLowerValue);
 }
 
-function isDangerousScheme(rawValue: string): boolean {
-  const decoded = decodeXmlEntities(rawValue)
+function isDangerousDecodedScheme(decodedValue: string): boolean {
+  const compact = decodedValue
     .replace(/[\u0000-\u0020\u007f]+/g, "")
     .toLowerCase();
 
   if (
-    decoded.startsWith("javascript:") ||
-    decoded.startsWith("vbscript:")
+    compact.startsWith("javascript:") ||
+    compact.startsWith("vbscript:")
   ) {
     return true;
   }
 
-  if (decoded.startsWith("data:")) {
+  if (compact.startsWith("data:")) {
     // Allow only safe raster image data URIs; block data:text/html, data:image/svg+xml, etc.
-    return !isSafeDataImageUri(decoded);
+    return !isSafeDataImageUri(compact);
   }
 
   return false;
+}
+
+function isDangerousScheme(rawValue: string): boolean {
+  return isDangerousDecodedScheme(decodeXmlEntities(rawValue));
 }
 
 function decodeCssEscapes(value: string): string {
@@ -380,7 +384,9 @@ function sanitizeSvgTagAttributes(tagName: string, attrText: string, selfClosing
 
     if (
       (lowerName === "values" || lowerName === "to" || lowerName === "from") &&
-      attr.value.split(";").some((segment) => isDangerousScheme(segment))
+      decodeXmlEntities(attr.value)
+        .split(";")
+        .some((segment) => isDangerousDecodedScheme(segment))
     ) {
       continue;
     }
