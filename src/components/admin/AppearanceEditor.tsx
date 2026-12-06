@@ -85,12 +85,19 @@ export function AppearanceEditor({
     }
   }, [tokens]);
 
-  async function refreshWorkspace() {
+  async function refreshWorkspace(syncDraft = false) {
     const res = await fetch("/api/admin/branding", { cache: "no-store" });
     if (!res.ok) return;
     const data = (await res.json()) as AdminBrandingWorkspace;
     setVersions(data.versions);
     setChangeLogs(data.changeLogs);
+    if (syncDraft) {
+      setBranding(data.draftBranding);
+      setTokens(data.draftTheme.tokens);
+      setHeadingFont(data.draftTheme.headingFont);
+      setBodyFont(data.draftTheme.bodyFont);
+      setMonoFont(data.draftTheme.monoFont);
+    }
   }
 
   async function handleUploadAsset(kind: "logo" | "favicon", event: ChangeEvent<HTMLInputElement>) {
@@ -193,11 +200,10 @@ export function AppearanceEditor({
           text: "Published live! Storefront CSS tokens, branding, and metadata updated.",
         });
       } else if (action === "rollback") {
-        await refreshWorkspace();
         setFeedback({ type: "ok", text: "Rolled back and published the selected theme version." });
       }
 
-      await refreshWorkspace();
+      await refreshWorkspace(action === "rollback" || action === "reset");
     } catch {
       setFeedback({ type: "err", text: "Failed to reach /api/admin/branding" });
     } finally {

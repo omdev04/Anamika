@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockPrisma, mockRevalidatePath, mockPutObject } = vi.hoisted(() => ({
@@ -32,6 +33,15 @@ const { mockPrisma, mockRevalidatePath, mockPutObject } = vi.hoisted(() => ({
       create: vi.fn(),
       findMany: vi.fn(),
       count: vi.fn(),
+    },
+    payment: {
+      findUnique: vi.fn(),
+    },
+    review: {
+      update: vi.fn(),
+    },
+    shipment: {
+      create: vi.fn(),
     },
     $transaction: vi.fn(),
   },
@@ -68,6 +78,9 @@ import { checkThemeContrastWarnings } from "@/modules/branding/contrast";
 import { reportToCsv } from "@/modules/reports/service";
 import { GET as credentialsGet, PUT as credentialsPut } from "@/app/api/admin/settings/credentials/route";
 import { POST as brandingUploadPost } from "@/app/api/admin/branding/upload/route";
+import { POST as paymentsPost } from "@/app/api/admin/payments/route";
+import { PATCH as reviewsPatch } from "@/app/api/admin/reviews/route";
+import { POST as shippingPost } from "@/app/api/admin/shipping/route";
 
 function sha256Hex(raw: string): string {
   return crypto.createHash("sha256").update(raw).digest("hex");
@@ -530,5 +543,88 @@ describe("Reports CSV Export", () => {
     expect(csv).toContain('"Order #","Customer"');
     expect(csv).toContain("\"'=CMD");
     expect(csv).toContain('"Dr. ""A"" Rao, MD"');
+  });
+});
+
+describe("Payment Refund Status Guard & Prisma Error Mapping", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.DATABASE_URL = "mysql://root:pass@localhost:3306/anamika_test";
+  });
+
+  it("rejects refunds for PENDING, DUE, or FAILED payments", async () => {
+    const ownerToken = mockAuthenticatedUser("OWNER", "user_owner_1");
+
+    for (const status of ["PENDING", "DUE", "FAILED"] as const) {
+      mockPrisma.payment.findUnique.mockResolvedValueOnce({
+        id: "pay_1",
+        orderId: "ord_1",
+        amount: 1000,
+        status,
+        refunds: [],
+      });
+
+      const res = await paymentsPost(
+        new Request("http://localhost:3000/api/admin/payments", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            cookie: `${SESSION_COOKIE_NAME}=${ownerToken}`,
+          },
+          body: JSON.stringify({
+            paymentId: "pay_1",
+            amount: 500,
+            reason: "Customer cancelled",
+          }),
+        })
+      );
+      expect(res.status).toBe(400);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    }
+  });
+
+  it("maps Prisma P2025 to 404 and P2003 to 400 in admin routes", async () => {
+    const ownerToken = mockAuthenticatedUser("OWNER", "user_owner_1");
+
+    mockPrisma.review.update.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Record not found", {
+        code: "P2025",
+        clientVersion: "6.16.0",
+      })
+    );
+    const notFoundRes = await reviewsPatch(
+      new Request("http://localhost:3000/api/admin/reviews", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${SESSION_COOKIE_NAME}=${ownerToken}`,
+        },
+        body: JSON.stringify({ id: "missing_rev", status: "PUBLISHED" }),
+      })
+    );
+    expect(notFoundRes.status).toBe(404);
+
+    mockPrisma.shipment.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Foreign key constraint failed", {
+        code: "P2003",
+        clientVersion: "6.16.0",
+      })
+    );
+    const fkRes = await shippingPost(
+      new Request("http://localhost:3000/api/admin/shipping", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${SESSION_COOKIE_NAME}=${ownerToken}`,
+        },
+        body: JSON.stringify({
+          action: "CREATE_SHIPMENT",
+          orderId: "missing_order",
+          courierName: "Delhivery",
+          awb: "AWB123456",
+        }),
+      })
+    );
+    expect(fkRes.status).toBe(400);
   });
 });

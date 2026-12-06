@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { hashPassword } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
+import { prismaErrorResponse } from "@/lib/prisma-errors";
 import { recordAuditLog } from "@/modules/audit/service";
 import { ALL_ROLES, requirePermission } from "@/modules/auth/rbac";
 import { authErrorResponse, getClientIp, requireAuth } from "@/modules/auth/session";
@@ -69,6 +70,8 @@ export async function GET(req: Request): Promise<NextResponse> {
   } catch (error) {
     const authRes = authErrorResponse(error);
     if (authRes) return authRes;
+    const prismaRes = prismaErrorResponse(error);
+    if (prismaRes) return prismaRes;
     throw error;
   }
 }
@@ -142,6 +145,8 @@ export async function POST(req: Request): Promise<NextResponse> {
   } catch (error) {
     const authRes = authErrorResponse(error);
     if (authRes) return authRes;
+    const prismaRes = prismaErrorResponse(error);
+    if (prismaRes) return prismaRes;
     throw error;
   }
 }
@@ -211,6 +216,8 @@ export async function PATCH(req: Request): Promise<NextResponse> {
   } catch (error) {
     const authRes = authErrorResponse(error);
     if (authRes) return authRes;
+    const prismaRes = prismaErrorResponse(error);
+    if (prismaRes) return prismaRes;
     throw error;
   }
 }
@@ -258,6 +265,8 @@ export async function DELETE(req: Request): Promise<NextResponse> {
   } catch (error) {
     const authRes = authErrorResponse(error);
     if (authRes) return authRes;
+    const prismaRes = prismaErrorResponse(error);
+    if (prismaRes) return prismaRes;
     throw error;
   }
 }

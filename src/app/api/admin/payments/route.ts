@@ -97,6 +97,16 @@ export async function POST(req: Request): Promise<NextResponse> {
       return NextResponse.json({ error: "Payment record not found" }, { status: 404 });
     }
 
+    if (
+      payment.status !== PaymentStatus.PAID &&
+      payment.status !== PaymentStatus.PARTIALLY_REFUNDED
+    ) {
+      return NextResponse.json(
+        { error: `Cannot refund a payment with status ${payment.status}` },
+        { status: 400 }
+      );
+    }
+
     const alreadyRefunded = payment.refunds
       .filter((r) => r.status !== RefundStatus.FAILED)
       .reduce((sum, r) => sum + Number(r.amount), 0);

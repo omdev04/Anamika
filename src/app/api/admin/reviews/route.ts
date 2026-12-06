@@ -2,6 +2,7 @@ import { PublishStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { prismaErrorResponse } from "@/lib/prisma-errors";
 import { hasPermission, requirePermission } from "@/modules/auth/rbac";
 import { authErrorResponse, requireAuth } from "@/modules/auth/session";
 
@@ -35,6 +36,8 @@ export async function GET(req: Request): Promise<NextResponse> {
   } catch (error) {
     const authRes = authErrorResponse(error);
     if (authRes) return authRes;
+    const prismaRes = prismaErrorResponse(error);
+    if (prismaRes) return prismaRes;
     throw error;
   }
 }
@@ -73,6 +76,8 @@ export async function PATCH(req: Request): Promise<NextResponse> {
   } catch (error) {
     const authRes = authErrorResponse(error);
     if (authRes) return authRes;
+    const prismaRes = prismaErrorResponse(error);
+    if (prismaRes) return prismaRes;
     throw error;
   }
 }

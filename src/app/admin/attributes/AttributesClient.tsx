@@ -212,7 +212,7 @@ export function AttributesClient({
                 {attr.values.map((val) => (
                   <span
                     key={val.id}
-                    className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-brand-border bg-brand-bg px-3 text-xs font-medium"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-brand-border bg-brand-bg pl-3 pr-1 text-xs font-medium"
                   >
                     {val.hexCode && (
                       <span
@@ -227,7 +227,7 @@ export function AttributesClient({
                         disabled={dbOffline}
                         aria-label={`Archive ${val.value}`}
                         onClick={() => handleArchiveValue(val.id)}
-                        className="text-brand-muted hover:text-red-600"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-brand-muted hover:text-red-600"
                       >
                         <Archive className="h-3.5 w-3.5" />
                       </button>
