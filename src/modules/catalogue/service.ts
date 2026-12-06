@@ -54,7 +54,12 @@ export interface CreateProductInput {
   }>;
 }
 
-export type UpdateProductInput = Partial<CreateProductInput>;
+export type UpdateProductInput = Partial<
+  Omit<
+    CreateProductInput,
+    "categoryIds" | "professionIds" | "attributeIds" | "attributeValueIds" | "images"
+  >
+>;
 
 export class CatalogueValidationError extends Error {
   readonly statusCode = 400;
@@ -521,6 +526,18 @@ export async function generateVariantMatrix(
     throw new CatalogueValidationError("Every attribute value group must contain at least one ID");
   }
 
+  const seenAcrossGroups = new Set<string>();
+  for (const group of sanitizedGroups) {
+    for (const id of group) {
+      if (seenAcrossGroups.has(id)) {
+        throw new CatalogueValidationError(
+          `Duplicate attribute value ID across groups: ${id}`
+        );
+      }
+      seenAcrossGroups.add(id);
+    }
+  }
+
   const product = await prisma.product.findUnique({
     where: { id: productId },
     select: {
@@ -536,7 +553,7 @@ export async function generateVariantMatrix(
     throw new CatalogueNotFoundError("Product not found or archived");
   }
 
-  const allRequestedIds = Array.from(new Set(sanitizedGroups.flat()));
+  const allRequestedIds = Array.from(seenAcrossGroups);
   const attributeValues = await prisma.attributeValue.findMany({
     where: {
       id: { in: allRequestedIds },
@@ -556,68 +573,90 @@ export async function generateVariantMatrix(
     }
   }
 
-  const existingVariants = await prisma.productVariant.findMany({
-    where: { productId },
-    include: {
-      attributeValues: {
-        select: { attributeValueId: true },
-      },
-    },
-  });
-
-  const existingComboKeys = new Set<string>(
-    existingVariants.map((v) =>
-      buildComboKey(v.attributeValues.map((av) => av.attributeValueId))
-    )
-  );
+  const seenAttributeIds = new Set<string>();
+  for (const group of sanitizedGroups) {
+    const groupAttrIds = new Set(group.map((id) => valueMap.get(id)!.attribute.id));
+    for (const attrId of groupAttrIds) {
+      if (seenAttributeIds.has(attrId)) {
+        throw new CatalogueValidationError(
+          `Duplicate attribute across groups: ${attrId}`
+        );
+      }
+    }
+    for (const attrId of groupAttrIds) {
+      seenAttributeIds.add(attrId);
+    }
+  }
 
   const rawCombos = cartesianProduct(sanitizedGroups);
-  const seenInputKeys = new Set<string>();
-  const newCombos: string[][] = [];
-  let skippedCount = 0;
 
-  for (const combo of rawCombos) {
-    const key = buildComboKey(combo);
-    if (existingComboKeys.has(key) || seenInputKeys.has(key)) {
-      skippedCount += 1;
-      continue;
+  return prisma.$transaction(async (tx) => {
+    const existingVariants = await tx.productVariant.findMany({
+      where: { productId },
+      include: {
+        attributeValues: {
+          select: { attributeValueId: true },
+        },
+      },
+    });
+
+    const existingComboKeys = new Set<string>(
+      existingVariants.map((v) =>
+        buildComboKey(v.attributeValues.map((av) => av.attributeValueId))
+      )
+    );
+
+    const seenInputKeys = new Set<string>();
+    const newCombos: string[][] = [];
+    let skippedCount = 0;
+
+    for (const combo of rawCombos) {
+      const key = buildComboKey(combo);
+      if (existingComboKeys.has(key) || seenInputKeys.has(key)) {
+        skippedCount += 1;
+        continue;
+      }
+      seenInputKeys.add(key);
+      newCombos.push(combo);
     }
-    seenInputKeys.add(key);
-    newCombos.push(combo);
-  }
 
-  if (newCombos.length === 0) {
-    return {
-      created: [],
-      skippedCount,
-    };
-  }
+    if (newCombos.length === 0) {
+      return {
+        created: [],
+        skippedCount,
+      };
+    }
 
-  const candidateSkus = newCombos.map((combo) => {
-    const orderedVals = [...combo]
-      .map((id) => valueMap.get(id)!)
-      .sort((a, b) => a.attribute.sortOrder - b.attribute.sortOrder);
-    return `${product.slug}-${orderedVals.map((v) => v.slug).join("-")}`
-      .toUpperCase()
-      .replace(/[^A-Z0-9-]+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
-  });
+    const candidatePrefixes = Array.from(
+      new Set(
+        newCombos.map((combo) => {
+          const orderedVals = [...combo]
+            .map((id) => valueMap.get(id)!)
+            .sort((a, b) => a.attribute.sortOrder - b.attribute.sortOrder);
+          return `${product.slug}-${orderedVals.map((v) => v.slug).join("-")}`
+            .toUpperCase()
+            .replace(/[^A-Z0-9-]+/g, "-")
+            .replace(/-+/g, "-")
+            .replace(/^-|-$/g, "");
+        })
+      )
+    );
 
-  const collidingVariants = await prisma.productVariant.findMany({
-    where: {
-      sku: { in: candidateSkus },
-    },
-    select: { sku: true },
-  });
+    const collidingVariants = await tx.productVariant.findMany({
+      where: {
+        OR: candidatePrefixes.map((prefix) => ({
+          sku: { startsWith: prefix },
+        })),
+      },
+      select: { sku: true },
+    });
 
-  const usedSkus = new Set<string>(collidingVariants.map((v) => v.sku));
-  for (const v of existingVariants) {
-    usedSkus.add(v.sku);
-  }
+    const usedSkus = new Set<string>(collidingVariants.map((v) => v.sku));
+    for (const v of existingVariants) {
+      usedSkus.add(v.sku);
+    }
 
-  const created = await prisma.$transaction(async (tx) => {
-    const createdVariants = [];
+    const created = [];
 
     for (const combo of newCombos) {
       const orderedVals = [...combo]
@@ -655,16 +694,14 @@ export async function generateVariantMatrix(
         },
       });
 
-      createdVariants.push(variant);
+      created.push(variant);
     }
 
-    return createdVariants;
+    return {
+      created,
+      skippedCount,
+    };
   });
-
-  return {
-    created,
-    skippedCount,
-  };
 }
 
 export async function listAdminProducts(filters: AdminProductQueryFilters = {}) {

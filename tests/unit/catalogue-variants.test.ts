@@ -30,11 +30,16 @@ const { mockPrisma } = vi.hoisted(() => ({
       update: vi.fn(),
     },
     inventory: {
+      fields: {
+        lowStockThreshold: { name: "lowStockThreshold" },
+      },
       findUnique: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
       findMany: vi.fn(),
       count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     stockMovement: {
       create: vi.fn(),
@@ -62,6 +67,7 @@ import {
 import {
   InsufficientStockError,
   adjustInventory,
+  listInventory,
 } from "@/modules/inventory/service";
 
 describe("Catalogue, Variant Matrix & Inventory Services", () => {
@@ -86,13 +92,13 @@ describe("Catalogue, Variant Matrix & Inventory Services", () => {
       });
 
       mockPrisma.attributeValue.findMany.mockResolvedValue([
-        { id: "val_s", slug: "s", value: "S", archivedAt: null, attribute: { slug: "size", sortOrder: 1 } },
-        { id: "val_m", slug: "m", value: "M", archivedAt: null, attribute: { slug: "size", sortOrder: 1 } },
-        { id: "val_white", slug: "white", value: "White", archivedAt: null, attribute: { slug: "colour", sortOrder: 2 } },
-        { id: "val_navy", slug: "navy", value: "Navy", archivedAt: null, attribute: { slug: "colour", sortOrder: 2 } },
+        { id: "val_s", slug: "s", value: "S", archivedAt: null, attribute: { id: "attr_size", slug: "size", sortOrder: 1 } },
+        { id: "val_m", slug: "m", value: "M", archivedAt: null, attribute: { id: "attr_size", slug: "size", sortOrder: 1 } },
+        { id: "val_white", slug: "white", value: "White", archivedAt: null, attribute: { id: "attr_colour", slug: "colour", sortOrder: 2 } },
+        { id: "val_navy", slug: "navy", value: "Navy", archivedAt: null, attribute: { id: "attr_colour", slug: "colour", sortOrder: 2 } },
       ]);
 
-      // Existing variant already covers S + White, and another variant already took the navy-m SKU
+      // Existing variant already covers S + White, and other variants already took navy-m and navy-m-2 SKUs
       mockPrisma.productVariant.findMany
         .mockResolvedValueOnce([
           {
@@ -106,6 +112,7 @@ describe("Catalogue, Variant Matrix & Inventory Services", () => {
         ])
         .mockResolvedValueOnce([
           { sku: "CLASSIC-DOCTOR-COAT-M-NAVY" },
+          { sku: "CLASSIC-DOCTOR-COAT-M-NAVY-2" },
         ]);
 
       let createdCounter = 0;
@@ -133,13 +140,33 @@ describe("Catalogue, Variant Matrix & Inventory Services", () => {
       expect(new Set(createdSkus).size).toBe(3);
       expect(createdSkus).not.toContain("CLASSIC-DOCTOR-COAT-S-WHITE");
       expect(createdSkus).not.toContain("CLASSIC-DOCTOR-COAT-M-NAVY");
-      expect(createdSkus.some((sku) => sku.startsWith("CLASSIC-DOCTOR-COAT-M-NAVY-"))).toBe(true);
+      expect(createdSkus).not.toContain("CLASSIC-DOCTOR-COAT-M-NAVY-2");
+      expect(createdSkus).toContain("CLASSIC-DOCTOR-COAT-M-NAVY-3");
       expect(mockPrisma.inventory.create).toHaveBeenCalledTimes(3);
     });
 
-    it("rejects empty attribute value groups", async () => {
+    it("rejects empty attribute value groups, duplicate IDs across groups, and duplicate attributes across groups", async () => {
       await expect(generateVariantMatrix("prod_1", [])).rejects.toThrow();
       await expect(generateVariantMatrix("prod_1", [["val_s"], []])).rejects.toThrow();
+      await expect(
+        generateVariantMatrix("prod_1", [["val_s"], ["val_s", "val_m"]])
+      ).rejects.toThrow(/Duplicate attribute value ID/);
+
+      mockPrisma.product.findUnique.mockResolvedValue({
+        id: "prod_1",
+        slug: "classic-doctor-coat",
+        name: "Classic Doctor Coat",
+        basePrice: 1299,
+        archivedAt: null,
+      });
+      mockPrisma.attributeValue.findMany.mockResolvedValue([
+        { id: "val_s", slug: "s", value: "S", archivedAt: null, attribute: { id: "attr_size", slug: "size", sortOrder: 1 } },
+        { id: "val_m", slug: "m", value: "M", archivedAt: null, attribute: { id: "attr_size", slug: "size", sortOrder: 1 } },
+      ]);
+
+      await expect(
+        generateVariantMatrix("prod_1", [["val_s"], ["val_m"]])
+      ).rejects.toThrow(/Duplicate attribute across groups/);
     });
   });
 
@@ -245,14 +272,9 @@ describe("Catalogue, Variant Matrix & Inventory Services", () => {
   });
 
   describe("adjustInventory", () => {
-    it("updates quantityOnHand and records StockMovement inside a transaction", async () => {
-      mockPrisma.inventory.findUnique.mockResolvedValue({
-        id: "inv_1",
-        variantId: "var_1",
-        quantityOnHand: 10,
-        reservedQuantity: 0,
-      });
-      mockPrisma.inventory.update.mockResolvedValue({
+    it("atomically updates quantityOnHand and records StockMovement inside a transaction", async () => {
+      mockPrisma.inventory.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.inventory.findUniqueOrThrow.mockResolvedValue({
         id: "inv_1",
         variantId: "var_1",
         quantityOnHand: 25,
@@ -276,9 +298,9 @@ describe("Catalogue, Variant Matrix & Inventory Services", () => {
       });
 
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.inventory.update).toHaveBeenCalledWith({
+      expect(mockPrisma.inventory.updateMany).toHaveBeenCalledWith({
         where: { variantId: "var_1" },
-        data: { quantityOnHand: 25 },
+        data: { quantityOnHand: { increment: 15 } },
       });
       expect(mockPrisma.stockMovement.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -292,7 +314,8 @@ describe("Catalogue, Variant Matrix & Inventory Services", () => {
       expect(result.inventory.quantityOnHand).toBe(25);
     });
 
-    it("rejects adjustments that would push quantityOnHand below 0", async () => {
+    it("rejects adjustments that would push quantityOnHand below 0 using conditional updateMany", async () => {
+      mockPrisma.inventory.updateMany.mockResolvedValue({ count: 0 });
       mockPrisma.inventory.findUnique.mockResolvedValue({
         id: "inv_1",
         variantId: "var_1",
@@ -310,8 +333,38 @@ describe("Catalogue, Variant Matrix & Inventory Services", () => {
         })
       ).rejects.toThrow(InsufficientStockError);
 
-      expect(mockPrisma.inventory.update).not.toHaveBeenCalled();
+      expect(mockPrisma.inventory.updateMany).toHaveBeenCalledWith({
+        where: {
+          variantId: "var_1",
+          quantityOnHand: { gte: 5 },
+        },
+        data: { quantityOnHand: { increment: -5 } },
+      });
       expect(mockPrisma.stockMovement.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("listInventory", () => {
+    it("applies lowStockOnly in Prisma where before count and pagination", async () => {
+      mockPrisma.inventory.findMany.mockResolvedValue([]);
+      mockPrisma.inventory.count.mockResolvedValue(0);
+
+      await listInventory({ lowStockOnly: true, page: 2, pageSize: 10 });
+
+      expect(mockPrisma.inventory.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            quantityOnHand: { lte: mockPrisma.inventory.fields.lowStockThreshold },
+          }),
+          skip: 10,
+          take: 10,
+        })
+      );
+      expect(mockPrisma.inventory.count).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          quantityOnHand: { lte: mockPrisma.inventory.fields.lowStockThreshold },
+        }),
+      });
     });
   });
 });

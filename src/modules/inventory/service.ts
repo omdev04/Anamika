@@ -56,13 +56,35 @@ export async function adjustInventory(input: AdjustInventoryInput) {
   }
 
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.inventory.findUnique({
-      where: { variantId: input.variantId },
+    const updateResult = await tx.inventory.updateMany({
+      where: {
+        variantId: input.variantId,
+        ...(input.quantityDelta < 0
+          ? { quantityOnHand: { gte: -input.quantityDelta } }
+          : {}),
+      },
+      data: {
+        quantityOnHand: { increment: input.quantityDelta },
+      },
     });
 
     let updatedInventory;
 
-    if (!existing) {
+    if (updateResult.count === 1) {
+      updatedInventory = await tx.inventory.findUniqueOrThrow({
+        where: { variantId: input.variantId },
+      });
+    } else {
+      const existing = await tx.inventory.findUnique({
+        where: { variantId: input.variantId },
+      });
+
+      if (existing) {
+        throw new InsufficientStockError(
+          `Insufficient stock: current quantityOnHand is ${existing.quantityOnHand}, cannot apply delta ${input.quantityDelta}`
+        );
+      }
+
       const variant = await tx.productVariant.findUnique({
         where: { id: input.variantId },
         select: { id: true, archivedAt: true },
@@ -82,18 +104,6 @@ export async function adjustInventory(input: AdjustInventoryInput) {
           quantityOnHand: input.quantityDelta,
           reservedQuantity: 0,
         },
-      });
-    } else {
-      const nextQuantity = existing.quantityOnHand + input.quantityDelta;
-      if (nextQuantity < 0) {
-        throw new InsufficientStockError(
-          `Insufficient stock: current quantityOnHand is ${existing.quantityOnHand}, cannot apply delta ${input.quantityDelta}`
-        );
-      }
-
-      updatedInventory = await tx.inventory.update({
-        where: { variantId: input.variantId },
-        data: { quantityOnHand: nextQuantity },
       });
     }
 
@@ -128,6 +138,9 @@ export async function listInventory(filters?: {
 
   const search = filters?.search?.trim();
   const where: Prisma.InventoryWhereInput = {
+    ...(filters?.lowStockOnly
+      ? { quantityOnHand: { lte: prisma.inventory.fields.lowStockThreshold } }
+      : {}),
     variant: {
       archivedAt: null,
       ...(search
@@ -166,12 +179,8 @@ export async function listInventory(filters?: {
     prisma.inventory.count({ where }),
   ]);
 
-  const filteredItems = filters?.lowStockOnly
-    ? items.filter((item) => item.quantityOnHand <= item.lowStockThreshold)
-    : items;
-
   return {
-    items: filteredItems,
+    items,
     total,
     page,
     pageSize,
