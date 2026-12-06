@@ -3,15 +3,42 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, Ruler, X } from "lucide-react";
-
-import { STANDARD_SIZE_ROWS } from "./size-chart-data";
+import { STANDARD_SIZE_ROWS, type SizeChartRow } from "./size-chart-data";
 
 interface SizeChartModalProps {
   open: boolean;
   onClose: () => void;
+  sizeChart?: unknown;
 }
 
-export function SizeChartModal({ open, onClose }: SizeChartModalProps) {
+function normalizeSizeChartRows(sizeChart: unknown): SizeChartRow[] {
+  const rawList = Array.isArray(sizeChart)
+    ? sizeChart
+    : sizeChart &&
+        typeof sizeChart === "object" &&
+        "rows" in sizeChart &&
+        Array.isArray((sizeChart as { rows: unknown }).rows)
+      ? (sizeChart as { rows: unknown[] }).rows
+      : null;
+
+  if (!rawList || rawList.length === 0) {
+    return STANDARD_SIZE_ROWS;
+  }
+
+  const normalized = rawList
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item) => ({
+      size: String(item.size ?? item.Size ?? "-"),
+      chestIn: String(item.chestIn ?? item.chest ?? item.Chest ?? "-"),
+      waistIn: String(item.waistIn ?? item.waist ?? item.Waist ?? "-"),
+      hipIn: String(item.hipIn ?? item.hip ?? item.Hip ?? "-"),
+      lengthIn: String(item.lengthIn ?? item.length ?? item.Length ?? "-"),
+    }));
+
+  return normalized.length > 0 ? normalized : STANDARD_SIZE_ROWS;
+}
+
+export function SizeChartModal({ open, onClose, sizeChart }: SizeChartModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -22,6 +49,8 @@ export function SizeChartModal({ open, onClose }: SizeChartModalProps) {
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const rows = normalizeSizeChartRows(sizeChart);
 
   return (
     <div
@@ -51,8 +80,8 @@ export function SizeChartModal({ open, onClose }: SizeChartModalProps) {
           </button>
         </div>
 
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-brand-accent/40 bg-brand-accent/10 p-3 text-xs font-medium text-brand-primary">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-brand-primary">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
           <p>No replacement or return. Please check the size chart before ordering.</p>
         </div>
 
@@ -68,7 +97,7 @@ export function SizeChartModal({ open, onClose }: SizeChartModalProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-brand-border font-mono text-xs">
-              {STANDARD_SIZE_ROWS.map((row) => (
+              {rows.map((row) => (
                 <tr key={row.size} className="hover:bg-brand-bg">
                   <td className="px-3 py-2.5 font-heading font-semibold text-brand-primary">
                     {row.size}
@@ -87,7 +116,7 @@ export function SizeChartModal({ open, onClose }: SizeChartModalProps) {
           <Link
             href="/size-chart"
             onClick={onClose}
-            className="text-sm font-semibold text-brand-secondary underline underline-offset-4"
+            className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-secondary underline underline-offset-4"
           >
             View full measurement guide &amp; centimetre chart
           </Link>

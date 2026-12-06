@@ -29,8 +29,8 @@ export default function SizeChartPage() {
         two sizes, we recommend choosing the larger size for ease of movement during shifts.
       </p>
 
-      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-brand-accent/40 bg-brand-accent/10 p-4 text-sm font-semibold text-brand-primary">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-brand-accent" aria-hidden="true" />
+      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-brand-primary">
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
         <p>No replacement or return. Please check the size chart before ordering.</p>
       </div>
 

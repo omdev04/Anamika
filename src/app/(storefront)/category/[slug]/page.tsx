@@ -5,6 +5,8 @@ import { FilterDrawer } from "@/components/storefront/FilterDrawer";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import type { StorefrontSort } from "@/modules/catalogue/service";
 import {
+  buildPaginationHref,
+  pickQueryParam,
   safeGetStorefrontTaxonomies,
   safeQueryStorefrontProducts,
 } from "@/modules/catalogue/storefront-helpers";
@@ -41,18 +43,20 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
   const query = await searchParams;
-  const sortParam = Array.isArray(query.sort) ? query.sort[0] : query.sort;
-  const sort = (sortParam as StorefrontSort | undefined) ?? "newest";
+  const sort = (pickQueryParam(query.sort) as StorefrontSort | undefined) ?? "newest";
+  const page = Math.max(1, Number(pickQueryParam(query.page) ?? "1") || 1);
 
   const [taxonomies, result] = await Promise.all([
     safeGetStorefrontTaxonomies(),
     safeQueryStorefrontProducts({
       categorySlug: slug,
-      search: Array.isArray(query.search) ? query.search[0] : query.search,
-      size: Array.isArray(query.size) ? query.size[0] : query.size,
-      colour: Array.isArray(query.colour) ? query.colour[0] : query.colour,
-      material: Array.isArray(query.material) ? query.material[0] : query.material,
+      professionSlug: pickQueryParam(query.profession),
+      search: pickQueryParam(query.search),
+      size: pickQueryParam(query.size),
+      colour: pickQueryParam(query.colour),
+      material: pickQueryParam(query.material),
       sort,
+      page,
       pageSize: 16,
     }),
   ]);
@@ -116,6 +120,30 @@ export default async function CategoryPage({
               >
                 Browse All Apparel
               </Link>
+            </div>
+          )}
+
+          {result.totalPages > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-3">
+              {page > 1 && (
+                <Link
+                  href={buildPaginationHref(`/category/${slug}`, query, page - 1)}
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
+                >
+                  Previous
+                </Link>
+              )}
+              <span className="font-mono text-xs text-brand-muted">
+                Page {result.page} of {result.totalPages}
+              </span>
+              {page < result.totalPages && (
+                <Link
+                  href={buildPaginationHref(`/category/${slug}`, query, page + 1)}
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
+                >
+                  Next
+                </Link>
+              )}
             </div>
           )}
         </div>

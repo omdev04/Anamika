@@ -35,27 +35,39 @@ export function Footer({ branding }: FooterProps) {
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-white/80">
               <li>
-                <Link href="/shop" className="inline-block py-1 hover:text-white">
+                <Link href="/shop" className="inline-flex min-h-[44px] items-center hover:text-white">
                   All Products
                 </Link>
               </li>
               <li>
-                <Link href="/category/medical-aprons" className="inline-block py-1 hover:text-white">
+                <Link
+                  href="/category/medical-aprons"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
+                >
                   Medical Aprons
                 </Link>
               </li>
               <li>
-                <Link href="/category/ot-scrubs" className="inline-block py-1 hover:text-white">
+                <Link
+                  href="/category/ot-scrubs"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
+                >
                   OT Scrubs
                 </Link>
               </li>
               <li>
-                <Link href="/category/nursing-uniforms" className="inline-block py-1 hover:text-white">
+                <Link
+                  href="/category/nursing-uniforms"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
+                >
                   Nursing Uniforms
                 </Link>
               </li>
               <li>
-                <Link href="/category/name-plates" className="inline-block py-1 hover:text-white">
+                <Link
+                  href="/category/name-plates"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
+                >
                   Custom Name Plates
                 </Link>
               </li>
@@ -68,19 +80,19 @@ export function Footer({ branding }: FooterProps) {
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-white/80">
               <li>
-                <Link href="/size-chart" className="inline-block py-1 hover:text-white">
+                <Link href="/size-chart" className="inline-flex min-h-[44px] items-center hover:text-white">
                   Size Chart
                 </Link>
               </li>
               <li>
-                <Link href="/faq" className="inline-block py-1 hover:text-white">
+                <Link href="/faq" className="inline-flex min-h-[44px] items-center hover:text-white">
                   Frequently Asked Questions
                 </Link>
               </li>
               <li>
                 <Link
                   href="/policies/no-return-policy"
-                  className="inline-block py-1 hover:text-white"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
                 >
                   No Replacement / Return Policy
                 </Link>
@@ -88,20 +100,23 @@ export function Footer({ branding }: FooterProps) {
               <li>
                 <Link
                   href="/policies/shipping-policy"
-                  className="inline-block py-1 hover:text-white"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
                 >
                   Shipping Policy
                 </Link>
               </li>
               <li>
-                <Link href="/policies/privacy-policy" className="inline-block py-1 hover:text-white">
+                <Link
+                  href="/policies/privacy-policy"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
+                >
                   Privacy Policy
                 </Link>
               </li>
               <li>
                 <Link
                   href="/policies/terms-of-service"
-                  className="inline-block py-1 hover:text-white"
+                  className="inline-flex min-h-[44px] items-center hover:text-white"
                 >
                   Terms of Service
                 </Link>

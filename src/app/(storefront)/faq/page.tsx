@@ -64,7 +64,7 @@ export default async function FaqPage() {
             key={faq.id}
             className="group rounded-2xl border border-brand-border bg-white p-5 open:border-brand-secondary"
           >
-            <summary className="flex min-h-[32px] cursor-pointer list-none items-center justify-between gap-4 font-heading text-base font-semibold text-brand-primary">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 font-heading text-base font-semibold text-brand-primary">
               <span>{faq.question}</span>
               <span className="font-mono text-lg text-brand-secondary group-open:rotate-45">+</span>
             </summary>

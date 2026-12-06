@@ -57,13 +57,12 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
   const hasVariants = (product.variants?.length ?? 0) > 0;
   const isInStock = !hasVariants
     ? true
-    : product.variants!.some((v) => {
-        if (!v.inventory) return true;
-        return (
-          v.inventory.allowBackorder ||
-          v.inventory.quantityOnHand - v.inventory.reservedQuantity > 0
-        );
-      });
+    : product.variants!.some(
+        (v) =>
+          Boolean(v.inventory) &&
+          (v.inventory!.allowBackorder ||
+            v.inventory!.quantityOnHand - v.inventory!.reservedQuantity > 0)
+      );
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-brand-border bg-white transition hover:-translate-y-0.5 hover:border-brand-primary/40 hover:shadow-md">
@@ -134,7 +133,7 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
           </div>
           <span
             className={`font-heading text-[11px] font-semibold ${
-              isInStock ? "text-brand-secondary" : "text-brand-accent"
+              isInStock ? "text-brand-secondary" : "text-slate-600"
             }`}
           >
             {isInStock ? "In Stock" : "Out of Stock"}

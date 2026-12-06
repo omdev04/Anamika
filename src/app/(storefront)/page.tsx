@@ -87,7 +87,7 @@ export default async function HomePage() {
                   <span>Pan-India dispatch with GST invoicing for hospitals and colleges.</span>
                 </li>
               </ul>
-              <div className="mt-6 rounded-2xl border border-brand-accent/35 bg-brand-accent/10 p-3.5 text-xs font-semibold text-brand-primary">
+              <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-brand-primary">
                 No replacement or return. Please check the size chart before ordering.
               </div>
             </div>

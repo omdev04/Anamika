@@ -108,6 +108,7 @@ export default async function ProductDetailPage({
     price: Number(v.price),
     compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
     attributeValueIds: v.attributeValues.map((av) => av.attributeValueId),
+    hasInventoryRecord: Boolean(v.inventory),
     availableStock: v.inventory
       ? v.inventory.quantityOnHand - v.inventory.reservedQuantity
       : 0,
@@ -132,7 +133,9 @@ export default async function ProductDetailPage({
       "@type": "Offer",
       priceCurrency: "INR",
       price: basePrice,
-      availability: variants.some((v) => v.allowBackorder || v.availableStock > 0)
+      availability: variants.some(
+        (v) => v.hasInventoryRecord && (v.allowBackorder || v.availableStock > 0)
+      )
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
     },
@@ -233,6 +236,7 @@ export default async function ProductDetailPage({
               compareAtPrice={compareAtPrice}
               isCustomisable={product.isCustomisable}
               whatsappNumber={branding.whatsappNumber}
+              sizeChart={product.sizeChart}
               attributeGroups={attributeGroups}
               variants={variants}
             />

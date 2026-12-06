@@ -5,6 +5,8 @@ import { FilterDrawer } from "@/components/storefront/FilterDrawer";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import type { StorefrontSort } from "@/modules/catalogue/service";
 import {
+  buildPaginationHref,
+  pickQueryParam,
   safeGetStorefrontTaxonomies,
   safeQueryStorefrontProducts,
 } from "@/modules/catalogue/storefront-helpers";
@@ -22,21 +24,16 @@ interface ShopPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function pickParam(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const params = await searchParams;
-  const search = pickParam(params.search);
-  const categorySlug = pickParam(params.category);
-  const professionSlug = pickParam(params.profession);
-  const size = pickParam(params.size);
-  const colour = pickParam(params.colour);
-  const material = pickParam(params.material);
-  const sort = (pickParam(params.sort) as StorefrontSort | undefined) ?? "newest";
-  const page = Math.max(1, Number(pickParam(params.page) ?? "1") || 1);
+  const search = pickQueryParam(params.search);
+  const categorySlug = pickQueryParam(params.category);
+  const professionSlug = pickQueryParam(params.profession);
+  const size = pickQueryParam(params.size);
+  const colour = pickQueryParam(params.colour);
+  const material = pickQueryParam(params.material);
+  const sort = (pickQueryParam(params.sort) as StorefrontSort | undefined) ?? "newest";
+  const page = Math.max(1, Number(pickQueryParam(params.page) ?? "1") || 1);
 
   const [result, taxonomies] = await Promise.all([
     safeQueryStorefrontProducts({
@@ -126,7 +123,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             <div className="mt-8 flex items-center justify-center gap-3">
               {page > 1 && (
                 <Link
-                  href={`/shop?page=${page - 1}`}
+                  href={buildPaginationHref("/shop", params, page - 1)}
                   className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
                 >
                   Previous
@@ -137,7 +134,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
               </span>
               {page < result.totalPages && (
                 <Link
-                  href={`/shop?page=${page + 1}`}
+                  href={buildPaginationHref("/shop", params, page + 1)}
                   className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
                 >
                   Next

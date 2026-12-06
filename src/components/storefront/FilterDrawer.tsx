@@ -36,6 +36,11 @@ export function FilterDrawer({
   }, [pathname, searchParams]);
 
   const currentSearch = searchParams.get("search") ?? "";
+  const [searchInput, setSearchInput] = useState(currentSearch);
+
+  useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
   const currentCategory = searchParams.get("category") ?? "";
   const currentProfession = searchParams.get("profession") ?? "";
   const currentSize = searchParams.get("size") ?? "";
@@ -78,33 +83,42 @@ export function FilterDrawer({
           <button
             type="button"
             onClick={clearAll}
-            className="min-h-[36px] px-2 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-4"
+            className="inline-flex min-h-[44px] items-center px-3 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-4"
           >
             Clear all
           </button>
         )}
       </div>
 
-      <div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          updateParam("search", searchInput.trim());
+        }}
+      >
         <label
           htmlFor="shop-search-input"
           className="block font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted"
         >
           Search
         </label>
-        <input
-          id="shop-search-input"
-          type="search"
-          defaultValue={currentSearch}
-          placeholder="Apron, scrub, coat..."
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              updateParam("search", (e.target as HTMLInputElement).value.trim());
-            }
-          }}
-          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-brand-border bg-white px-3 text-sm text-brand-text focus:border-brand-secondary focus:outline-none"
-        />
-      </div>
+        <div className="mt-1.5 flex gap-2">
+          <input
+            id="shop-search-input"
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Apron, scrub, coat..."
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-brand-border bg-white px-3 text-sm text-brand-text focus:border-brand-secondary focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="min-h-[44px] shrink-0 rounded-xl bg-brand-primary px-3.5 font-heading text-xs font-semibold text-white transition hover:opacity-90"
+          >
+            Go
+          </button>
+        </div>
+      </form>
 
       <div>
         <label

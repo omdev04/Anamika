@@ -24,6 +24,7 @@ export interface ProductVariantOption {
   price: number;
   compareAtPrice: number | null;
   attributeValueIds: string[];
+  hasInventoryRecord: boolean;
   availableStock: number;
   allowBackorder: boolean;
 }
@@ -34,8 +35,16 @@ interface VariantSelectorProps {
   compareAtPrice: number | null;
   isCustomisable: boolean;
   whatsappNumber: string;
+  sizeChart?: unknown;
   attributeGroups: VariantAttributeGroup[];
   variants: ProductVariantOption[];
+}
+
+function isVariantInStock(variant: ProductVariantOption): boolean {
+  return (
+    variant.hasInventoryRecord &&
+    (variant.allowBackorder || variant.availableStock > 0)
+  );
 }
 
 export function VariantSelector({
@@ -44,12 +53,12 @@ export function VariantSelector({
   compareAtPrice,
   isCustomisable,
   whatsappNumber,
+  sizeChart,
   attributeGroups,
   variants,
 }: VariantSelectorProps) {
   const initialSelections = useMemo(() => {
-    const firstAvailable =
-      variants.find((v) => v.allowBackorder || v.availableStock > 0) ?? variants[0];
+    const firstAvailable = variants.find(isVariantInStock) ?? variants[0];
     const map: Record<string, string> = {};
     if (firstAvailable) {
       for (const group of attributeGroups) {
@@ -81,24 +90,60 @@ export function VariantSelector({
     );
   }, [attributeGroups, selected, variants]);
 
-  const isValueAvailable = (groupId: string, valueId: string): boolean => {
+  /**
+   * An option is selectable if at least one in-stock variant includes it,
+   * preventing deadlocks when valid combinations are sparse (e.g. S+White and M+Navy).
+   */
+  const isValueAvailable = (valueId: string): boolean => {
     if (variants.length === 0) return true;
+    return variants.some(
+      (variant) => isVariantInStock(variant) && variant.attributeValueIds.includes(valueId)
+    );
+  };
+
+  const handleSelectValue = (groupId: string, valueId: string) => {
     const candidate = { ...selected, [groupId]: valueId };
-    return variants.some((variant) => {
-      const inStock = variant.allowBackorder || variant.availableStock > 0;
-      if (!inStock) return false;
-      return attributeGroups.every((group) => {
-        const chosen = candidate[group.id];
-        if (!chosen) return true;
-        return variant.attributeValueIds.includes(chosen);
-      });
-    });
+    const exactMatch = variants.find(
+      (variant) =>
+        isVariantInStock(variant) &&
+        attributeGroups.every(
+          (group) =>
+            !candidate[group.id] || variant.attributeValueIds.includes(candidate[group.id])
+        )
+    );
+
+    if (exactMatch || variants.length === 0) {
+      setSelected(candidate);
+      return;
+    }
+
+    // Auto-select the first available variant containing the clicked value
+    const fallbackVariant =
+      variants.find(
+        (variant) => isVariantInStock(variant) && variant.attributeValueIds.includes(valueId)
+      ) ?? variants.find((variant) => variant.attributeValueIds.includes(valueId));
+
+    if (fallbackVariant) {
+      const nextSelections: Record<string, string> = {};
+      for (const group of attributeGroups) {
+        const match = group.values.find((val) =>
+          fallbackVariant.attributeValueIds.includes(val.id)
+        );
+        if (match) {
+          nextSelections[group.id] = match.id;
+        }
+      }
+      setSelected(nextSelections);
+      return;
+    }
+
+    setSelected(candidate);
   };
 
   const displayPrice = selectedVariant ? selectedVariant.price : basePrice;
   const displayCompareAt = selectedVariant ? selectedVariant.compareAtPrice : compareAtPrice;
   const inStock = selectedVariant
-    ? selectedVariant.allowBackorder || selectedVariant.availableStock > 0
+    ? isVariantInStock(selectedVariant)
     : variants.length === 0;
 
   const whatsappDigits = whatsappNumber.replace(/\D/g, "") || "919876543210";
@@ -133,9 +178,7 @@ export function VariantSelector({
         )}
         <span
           className={`rounded-full px-3 py-1 font-heading text-xs font-semibold ${
-            inStock
-              ? "bg-brand-mint text-brand-secondary"
-              : "bg-brand-accent/15 text-brand-accent"
+            inStock ? "bg-brand-mint text-brand-secondary" : "bg-slate-100 text-slate-700"
           }`}
         >
           {inStock ? "In Stock" : "Out of Stock"}
@@ -156,7 +199,7 @@ export function VariantSelector({
               <button
                 type="button"
                 onClick={() => setSizeModalOpen(true)}
-                className="inline-flex min-h-[36px] items-center gap-1 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center gap-1 px-2 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-4"
               >
                 <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
                 Size Chart
@@ -167,25 +210,20 @@ export function VariantSelector({
           <div className="mt-2 flex flex-wrap gap-2">
             {group.values.map((val) => {
               const isSelected = selected[group.id] === val.id;
-              const available = isValueAvailable(group.id, val.id);
+              const available = isValueAvailable(val.id);
 
               return (
                 <button
                   key={val.id}
                   type="button"
                   disabled={!available}
-                  onClick={() =>
-                    setSelected((prev) => ({
-                      ...prev,
-                      [group.id]: val.id,
-                    }))
-                  }
+                  onClick={() => handleSelectValue(group.id, val.id)}
                   className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 font-heading text-xs font-semibold transition ${
                     isSelected
                       ? "border-brand-primary bg-brand-primary text-white"
                       : available
-                      ? "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
-                      : "cursor-not-allowed border-brand-border/60 bg-gray-100 text-gray-400 line-through"
+                        ? "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
+                        : "cursor-not-allowed border-brand-border/60 bg-gray-100 text-gray-400 line-through"
                   }`}
                 >
                   {val.hexCode && (
@@ -236,8 +274,8 @@ export function VariantSelector({
         </div>
       )}
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-brand-accent/40 bg-brand-accent/10 p-3.5 text-xs font-semibold text-brand-primary">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
+      <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-brand-primary">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
         <p>No replacement or return. Please check the size chart before ordering.</p>
       </div>
 
@@ -304,7 +342,11 @@ export function VariantSelector({
         </div>
       </div>
 
-      <SizeChartModal open={sizeModalOpen} onClose={() => setSizeModalOpen(false)} />
+      <SizeChartModal
+        open={sizeModalOpen}
+        onClose={() => setSizeModalOpen(false)}
+        sizeChart={sizeChart}
+      />
     </div>
   );
 }

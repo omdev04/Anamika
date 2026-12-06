@@ -121,6 +121,30 @@ export async function safeGetPublishedFaqs() {
   }
 }
 
+export function pickQueryParam(
+  value: string | string[] | undefined
+): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value;
+}
+
+export function buildPaginationHref(
+  basePath: string,
+  searchParams: Record<string, string | string[] | undefined>,
+  nextPage: number
+): string {
+  const qs = new URLSearchParams();
+  for (const [key, raw] of Object.entries(searchParams)) {
+    if (key === "page") continue;
+    const val = pickQueryParam(raw);
+    if (val) {
+      qs.set(key, val);
+    }
+  }
+  qs.set("page", String(nextPage));
+  return `${basePath}?${qs.toString()}`;
+}
+
 export async function safeGetPolicyPage(slug: string) {
   if (!process.env.DATABASE_URL) return null;
   try {
