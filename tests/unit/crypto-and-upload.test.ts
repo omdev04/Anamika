@@ -263,6 +263,81 @@ describe("validateAndSanitizeUpload", () => {
     }
   });
 
+  it("blocks SVG XSS review edge cases: backtick quotes, uppercase SMIL + semicolon values, oversized XML entities, and CSS escapes/external url/data:svg", () => {
+    // 1. Backtick attribute quote bypass
+    const backtickSvg = `<svg xmlns="http://www.w3.org/2000/svg"><circle id=\` /><script>alert(1)</script><circle x=\` /></svg>`;
+    const backtickRes = validateAndSanitizeUpload({
+      buffer: Buffer.from(backtickSvg, "utf8"),
+      mimeType: "image/svg+xml",
+      fileName: "backtick.svg",
+      kind: "logo",
+    });
+    expect(backtickRes.ok).toBe(true);
+    if (backtickRes.ok) {
+      const cleaned = backtickRes.buffer.toString("utf8");
+      expect(cleaned).not.toMatch(/<script/i);
+      expect(cleaned).not.toContain("alert(1)");
+      expect(cleaned).not.toContain("`");
+    }
+
+    // 2. Uppercase SMIL tag + semicolon-separated values
+    const smilUpperSvg = `<svg xmlns="http://www.w3.org/2000/svg">
+      <SET attributeName="onmouseover" to="alert(1)" />
+      <ANIMATE attributeName="fill" values="0;javascript:alert(2)" />
+      <rect width="10" height="10" />
+    </svg>`;
+    const smilUpperRes = validateAndSanitizeUpload({
+      buffer: Buffer.from(smilUpperSvg, "utf8"),
+      mimeType: "image/svg+xml",
+      fileName: "smil-upper.svg",
+      kind: "logo",
+    });
+    expect(smilUpperRes.ok).toBe(true);
+    if (smilUpperRes.ok) {
+      const cleaned = smilUpperRes.buffer.toString("utf8");
+      expect(cleaned).not.toMatch(/<SET/i);
+      expect(cleaned).not.toMatch(/javascript:/i);
+      expect(cleaned).toContain("<rect");
+    }
+
+    // 3. Large numeric XML entities must not throw RangeError
+    const bigEntitySvg = `<svg xmlns="http://www.w3.org/2000/svg"><a href="&#99999999;&#x99999999;javascript:alert(1)"><rect width="10" height="10" /></a></svg>`;
+    const bigEntityRes = validateAndSanitizeUpload({
+      buffer: Buffer.from(bigEntitySvg, "utf8"),
+      mimeType: "image/svg+xml",
+      fileName: "entity.svg",
+      kind: "logo",
+    });
+    expect(bigEntityRes.ok).toBe(true);
+    if (bigEntityRes.ok) {
+      expect(bigEntityRes.buffer.toString("utf8")).not.toMatch(/javascript:/i);
+    }
+
+    // 4. CSS escapes, data:image/svg+xml, and external url(...) in <style> and style=""
+    const cssBypassSvg = `<svg xmlns="http://www.w3.org/2000/svg">
+      <style>
+        .bad1 { background: url(data:image/svg+xml;base64,PHN2Zz4=); }
+        .bad2 { background: url(https://evil.example/track.png); }
+      </style>
+      <rect width="10" height="10" style="background: \\6a avascript:alert(1)" />
+      <circle cx="5" cy="5" r="4" style="fill: url(#safeGrad)" />
+    </svg>`;
+    const cssRes = validateAndSanitizeUpload({
+      buffer: Buffer.from(cssBypassSvg, "utf8"),
+      mimeType: "image/svg+xml",
+      fileName: "css.svg",
+      kind: "logo",
+    });
+    expect(cssRes.ok).toBe(true);
+    if (cssRes.ok) {
+      const cleaned = cssRes.buffer.toString("utf8");
+      expect(cleaned).not.toMatch(/data:image\/svg\+xml/i);
+      expect(cleaned).not.toMatch(/evil\.example/i);
+      expect(cleaned).not.toMatch(/6a\s*avascript/i);
+      expect(cleaned).toContain("url(#safeGrad)");
+    }
+  });
+
   it("rejects .exe files and spoofed PNG magic bytes", () => {
     const exeHeader = Buffer.from("MZ\x90\x00\x03\x00\x00\x00", "binary");
     const exeRes = validateAndSanitizeUpload({

@@ -154,11 +154,15 @@ function decodeXmlEntities(value: string): string {
   return value
     .replace(/&#x([0-9a-fA-F]+);?/g, (_, hex) => {
       const code = Number.parseInt(hex, 16);
-      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : "";
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
     })
     .replace(/&#([0-9]+);?/g, (_, dec) => {
       const code = Number.parseInt(dec, 10);
-      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : "";
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
     })
     .replace(/&colon;/gi, ":")
     .replace(/&tab;/gi, "\t")
@@ -168,6 +172,10 @@ function decodeXmlEntities(value: string): string {
     .replace(/&quot;/gi, '"')
     .replace(/&apos;/gi, "'")
     .replace(/&amp;/gi, "&");
+}
+
+function isSafeDataImageUri(compactLowerValue: string): boolean {
+  return /^data:image\/(?:png|jpeg|jpg|webp|gif|x-icon)(?:;|,)/i.test(compactLowerValue);
 }
 
 function isDangerousScheme(rawValue: string): boolean {
@@ -184,30 +192,74 @@ function isDangerousScheme(rawValue: string): boolean {
 
   if (decoded.startsWith("data:")) {
     // Allow only safe raster image data URIs; block data:text/html, data:image/svg+xml, etc.
-    return !/^data:image\/(?:png|jpeg|jpg|webp|gif|x-icon)(?:;|,)/i.test(decoded);
+    return !isSafeDataImageUri(decoded);
   }
 
   return false;
 }
 
+function decodeCssEscapes(value: string): string {
+  return value
+    .replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
+    })
+    .replace(/\\(.)/g, "$1");
+}
+
 function hasDangerousCss(rawValue: string): boolean {
-  const decoded = decodeXmlEntities(rawValue).toLowerCase();
+  const decoded = decodeCssEscapes(decodeXmlEntities(rawValue))
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .toLowerCase();
   const compact = decoded.replace(/[\u0000-\u0020\u007f]+/g, "");
-  return (
+
+  if (
     compact.includes("javascript:") ||
     compact.includes("vbscript:") ||
     compact.includes("expression(") ||
     compact.includes("-moz-binding") ||
     compact.includes("behavior:") ||
-    compact.includes("@import") ||
-    compact.includes("data:text/html")
-  );
+    compact.includes("@import")
+  ) {
+    return true;
+  }
+
+  // Block any non-raster data: URI (including data:image/svg+xml and data:text/html)
+  if (/data:(?!image\/(?:png|jpeg|jpg|webp|gif|x-icon)(?:;|,))/i.test(compact)) {
+    return true;
+  }
+
+  // Validate url(...) calls: allow only internal fragment refs (#id) or safe raster data URIs
+  let searchIdx = 0;
+  while (true) {
+    const urlIdx = decoded.indexOf("url(", searchIdx);
+    if (urlIdx === -1) break;
+    const closeIdx = decoded.indexOf(")", urlIdx + 4);
+    if (closeIdx === -1) {
+      return true;
+    }
+    const rawTarget = decoded
+      .slice(urlIdx + 4, closeIdx)
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .replace(/[\u0000-\u0020\u007f]+/g, "");
+
+    if (!rawTarget.startsWith("#") && !isSafeDataImageUri(rawTarget)) {
+      return true;
+    }
+    searchIdx = closeIdx + 1;
+  }
+
+  return false;
 }
 
 interface ParsedAttr {
   name: string;
   rawToken: string;
   value: string;
+  quoted: boolean;
 }
 
 function parseAttributes(attrText: string): ParsedAttr[] {
@@ -236,7 +288,7 @@ function parseAttributes(attrText: string): ParsedAttr[] {
     }
 
     if (i >= len || attrText[i] !== "=") {
-      attrs.push({ name, rawToken: name, value: "" });
+      attrs.push({ name, rawToken: name, value: "", quoted: false });
       continue;
     }
 
@@ -247,7 +299,9 @@ function parseAttributes(attrText: string): ParsedAttr[] {
 
     let value = "";
     let tokenEnd = i;
-    if (i < len && (attrText[i] === '"' || attrText[i] === "'" || attrText[i] === "`")) {
+    let quoted = false;
+    if (i < len && (attrText[i] === '"' || attrText[i] === "'")) {
+      quoted = true;
       const quote = attrText[i];
       i++;
       const valStart = i;
@@ -272,6 +326,7 @@ function parseAttributes(attrText: string): ParsedAttr[] {
       name,
       rawToken: attrText.slice(nameStart, tokenEnd).trim(),
       value,
+      quoted,
     });
   }
 
@@ -279,10 +334,16 @@ function parseAttributes(attrText: string): ParsedAttr[] {
 }
 
 function sanitizeSvgTagAttributes(tagName: string, attrText: string, selfClosing: boolean): string | null {
+  const lowerTagName = tagName.toLowerCase();
   const attrs = parseAttributes(attrText);
   const kept: string[] = [];
 
-  if (tagName === "animate" || tagName === "animatetransform" || tagName === "animatemotion" || tagName === "set") {
+  if (
+    lowerTagName === "animate" ||
+    lowerTagName === "animatetransform" ||
+    lowerTagName === "animatemotion" ||
+    lowerTagName === "set"
+  ) {
     const targetAttr = attrs.find((a) => a.name.toLowerCase() === "attributename")?.value ?? "";
     const normalizedTarget = decodeXmlEntities(targetAttr).trim().toLowerCase();
     if (
@@ -297,6 +358,14 @@ function sanitizeSvgTagAttributes(tagName: string, attrText: string, selfClosing
   for (const attr of attrs) {
     const lowerName = attr.name.toLowerCase();
 
+    if (!/^[a-zA-Z_:][a-zA-Z0-9:._-]*$/.test(attr.name)) {
+      continue;
+    }
+
+    if (!attr.quoted && (attr.value.includes("`") || attr.value.includes("<"))) {
+      continue;
+    }
+
     if (lowerName.startsWith("on")) {
       continue;
     }
@@ -309,7 +378,10 @@ function sanitizeSvgTagAttributes(tagName: string, attrText: string, selfClosing
       continue;
     }
 
-    if ((lowerName === "values" || lowerName === "to" || lowerName === "from") && isDangerousScheme(attr.value)) {
+    if (
+      (lowerName === "values" || lowerName === "to" || lowerName === "from") &&
+      attr.value.split(";").some((segment) => isDangerousScheme(segment))
+    ) {
       continue;
     }
 
@@ -382,7 +454,7 @@ function sanitizeSvg(rawText: string): { ok: true; sanitized: Buffer } | { ok: f
         if (ch === inQuote) {
           inQuote = null;
         }
-      } else if (ch === '"' || ch === "'" || ch === "`") {
+      } else if (ch === '"' || ch === "'") {
         inQuote = ch;
       } else if (ch === ">") {
         break;
