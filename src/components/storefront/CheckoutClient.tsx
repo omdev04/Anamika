@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -23,6 +24,12 @@ interface CheckoutClientProps {
 interface PlacedOrderResult {
   deduplicated: boolean;
   accessToken: string;
+  razorpay?: {
+    keyId: string;
+    razorpayOrderId: string;
+    amount: number;
+    currency: string;
+  } | null;
   order: {
     id: string;
     orderNumber: string;
@@ -31,6 +38,54 @@ interface PlacedOrderResult {
     paymentMethod: string;
     grandTotal: number;
   };
+}
+
+interface RazorpaySuccessResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayFailureResponse {
+  error?: {
+    description?: string;
+  };
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (event: string, cb: (res: RazorpayFailureResponse) => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), {
+        once: true,
+      });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
 const INDIAN_STATES = [
@@ -59,6 +114,7 @@ export function CheckoutClient({
   customerName,
   customerPhone,
 }: CheckoutClientProps) {
+  const router = useRouter();
   const [summary, setSummary] = useState<CartSummary>(initialSummary);
   const [email, setEmail] = useState(customerEmail ?? "");
   const [fullName, setFullName] = useState(customerName ?? "");
@@ -138,16 +194,99 @@ export function CheckoutClient({
         }),
       });
 
-      const data = await res.json();
+      const data = (await res.json()) as PlacedOrderResult & { error?: string };
       if (!res.ok) {
         setError(data.error || "Unable to place order. Please review your details.");
+        setSubmitting(false);
         return;
       }
 
-      setPlacedOrder(data as PlacedOrderResult);
+      const successUrl = `/order-success/${encodeURIComponent(
+        data.order.orderNumber
+      )}?token=${encodeURIComponent(data.accessToken)}`;
+
+      if (paymentMethod === "RAZORPAY" && data.razorpay) {
+        const scriptLoaded = await loadRazorpayScript();
+        if (!scriptLoaded || !window.Razorpay) {
+          setError(
+            "Unable to load Razorpay Checkout. Please check your connection and retry."
+          );
+          setSubmitting(false);
+          return;
+        }
+
+        const rzp = new window.Razorpay({
+          key: data.razorpay.keyId,
+          amount: data.razorpay.amount,
+          currency: data.razorpay.currency,
+          name: "Anamika Garments",
+          description: `Order ${data.order.orderNumber}`,
+          order_id: data.razorpay.razorpayOrderId,
+          prefill: {
+            name: fullName.trim(),
+            email: email.trim() || undefined,
+            contact: phone.trim(),
+          },
+          theme: {
+            color: "#1B3B36",
+          },
+          handler: async (response: RazorpaySuccessResponse) => {
+            try {
+              const verifyRes = await fetch("/api/payments/razorpay/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  orderId: data.order.id,
+                  razorpayOrderId: response.razorpay_order_id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                  accessToken: data.accessToken,
+                }),
+              });
+
+              if (!verifyRes.ok) {
+                const verifyErr = (await verifyRes.json().catch(() => ({}))) as {
+                  error?: string;
+                };
+                setError(
+                  verifyErr.error ||
+                    "Payment verification failed. If amount was debited, it will reconcile via webhook."
+                );
+                setSubmitting(false);
+                return;
+              }
+
+              router.push(successUrl);
+            } catch {
+              setError(
+                "Network error verifying payment. Please check your order confirmation."
+              );
+              setSubmitting(false);
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              setError("Payment window closed before completion. You can retry safely.");
+              setSubmitting(false);
+            },
+          },
+        });
+
+        rzp.on("payment.failed", (failure: RazorpayFailureResponse) => {
+          setError(
+            failure.error?.description || "Payment failed. Please try another method."
+          );
+          setSubmitting(false);
+        });
+
+        rzp.open();
+        return;
+      }
+
+      setPlacedOrder(data);
+      router.push(successUrl);
     } catch {
       setError("Network error while placing order. Please retry safely.");
-    } finally {
       setSubmitting(false);
     }
   };

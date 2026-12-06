@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PaymentMethod } from "@prisma/client";
+import { PaymentMethod, PaymentStatus } from "@prisma/client";
 import { z } from "zod";
 import { getSessionUser } from "@/modules/auth/session";
 import {
@@ -14,6 +14,10 @@ import {
   CheckoutValidationError,
   placeOrder,
 } from "@/modules/checkout/service";
+import {
+  RazorpayConfigError,
+  createRazorpayOrder,
+} from "@/modules/payments/razorpay";
 
 function extractCookie(req: Request, name: string): string | undefined {
   const header = req.headers.get("cookie");
@@ -97,10 +101,29 @@ export async function POST(req: Request): Promise<NextResponse> {
       billingAddress: data.billingAddress,
     });
 
+    let razorpayOrder: {
+      keyId: string;
+      razorpayOrderId: string;
+      amount: number;
+      currency: string;
+    } | null = null;
+
+    if (
+      result.order.paymentMethod === PaymentMethod.RAZORPAY &&
+      result.order.paymentStatus !== PaymentStatus.PAID
+    ) {
+      razorpayOrder = await createRazorpayOrder({
+        id: result.order.id,
+        orderNumber: result.order.orderNumber,
+        grandTotal: Number(result.order.grandTotal),
+      });
+    }
+
     return NextResponse.json(
       {
         deduplicated: result.deduplicated,
         accessToken: result.accessToken,
+        razorpay: razorpayOrder,
         order: {
           id: result.order.id,
           orderNumber: result.order.orderNumber,
@@ -136,7 +159,8 @@ export async function POST(req: Request): Promise<NextResponse> {
       error instanceof CheckoutConflictError ||
       error instanceof CartValidationError ||
       error instanceof CartNotFoundError ||
-      error instanceof InsufficientStockError
+      error instanceof InsufficientStockError ||
+      error instanceof RazorpayConfigError
     ) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
