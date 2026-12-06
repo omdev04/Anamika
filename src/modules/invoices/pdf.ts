@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { Prisma } from "@prisma/client";
 import PDFDocument from "pdfkit";
 import { prisma } from "@/lib/db";
 import { storageAdapter } from "@/lib/storage";
@@ -42,71 +43,12 @@ interface GstConfig {
   defaultRate?: number;
 }
 
-function parseJsonSafe<T>(raw: string | null | undefined, fallback: T): T {
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function formatInr(value: unknown): string {
-  const num = Number(value ?? 0);
-  if (!Number.isFinite(num)) return "Rs. 0.00";
-  return `Rs. ${num.toFixed(2)}`;
-}
-
-function formatAddressLines(addr: ParsedAddress): string[] {
-  const lines: string[] = [];
-  if (addr.fullName) lines.push(addr.fullName);
-  const street = [addr.addressLine1, addr.addressLine2, addr.landmark]
-    .filter(Boolean)
-    .join(", ");
-  if (street) lines.push(street);
-  const cityState = [addr.city, addr.state, addr.pincode].filter(Boolean).join(", ");
-  if (cityState) lines.push(cityState);
-  if (addr.phone) lines.push(`Phone: ${addr.phone}`);
-  return lines;
-}
-
-async function readCachedInvoiceBuffer(pdfUrl: string): Promise<Buffer | null> {
-  if (pdfUrl.startsWith("/uploads/")) {
-    const relativeKey = pdfUrl.replace(/^\/+/, "");
-    const localPath = path.resolve(process.cwd(), "public", relativeKey);
-    try {
-      return await fs.readFile(localPath);
-    } catch {
-      return null;
-    }
-  }
-
-  if (pdfUrl.startsWith("http://") || pdfUrl.startsWith("https://")) {
-    try {
-      const res = await fetch(pdfUrl);
-      if (!res.ok) return null;
-      const arr = await res.arrayBuffer();
-      return Buffer.from(arr);
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
-}
-
-async function generateSequentialInvoiceNumber(issuedAt: Date): Promise<string> {
-  const year = issuedAt.getUTCFullYear();
-  const count = await prisma.invoice.count();
-  const nextSeq = count + 1;
-  return `INV-${year}-${String(nextSeq).padStart(5, "0")}`;
-}
-
-async function renderInvoicePdfBuffer(params: {
+interface InvoiceSnapshotPayload {
   invoiceNumber: string;
-  issuedAt: Date;
+  issuedAt: string;
+  orderId: string;
   orderNumber: string;
-  orderCreatedAt: Date;
+  orderCreatedAt: string;
   paymentMethod: string;
   paymentStatus: string;
   seller: {
@@ -151,7 +93,129 @@ async function renderInvoicePdfBuffer(params: {
     taxTotal: string;
     grandTotal: string;
   };
-}): Promise<Buffer> {
+}
+
+function parseJsonSafe<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function formatInr(value: unknown): string {
+  const num = Number(value ?? 0);
+  if (!Number.isFinite(num)) return "Rs. 0.00";
+  return `Rs. ${num.toFixed(2)}`;
+}
+
+function formatAddressLines(addr: ParsedAddress): string[] {
+  const lines: string[] = [];
+  if (addr.fullName) lines.push(addr.fullName);
+  const street = [addr.addressLine1, addr.addressLine2, addr.landmark]
+    .filter(Boolean)
+    .join(", ");
+  if (street) lines.push(street);
+  const cityState = [addr.city, addr.state, addr.pincode].filter(Boolean).join(", ");
+  if (cityState) lines.push(cityState);
+  if (addr.phone) lines.push(`Phone: ${addr.phone}`);
+  return lines;
+}
+
+async function readStoredBuffer(urlOrPath: string): Promise<Buffer | null> {
+  if (urlOrPath.startsWith("/uploads/")) {
+    const relativeKey = urlOrPath.replace(/^\/+/, "");
+    const localPath = path.resolve(process.cwd(), "public", relativeKey);
+    try {
+      return await fs.readFile(localPath);
+    } catch {
+      return null;
+    }
+  }
+
+  if (urlOrPath.startsWith("http://") || urlOrPath.startsWith("https://")) {
+    try {
+      const res = await fetch(urlOrPath);
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      return Buffer.from(arr);
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+async function readImmutableInvoiceSnapshot(
+  invoiceNumber: string,
+  pdfUrl: string | null
+): Promise<InvoiceSnapshotPayload | null> {
+  const candidateUrls: string[] = [];
+  if (pdfUrl && pdfUrl.endsWith(".pdf")) {
+    candidateUrls.push(pdfUrl.replace(/\.pdf$/i, ".json"));
+  }
+  const fallbackLocal = `/uploads/invoices/${invoiceNumber}.json`;
+  if (!candidateUrls.includes(fallbackLocal)) {
+    candidateUrls.push(fallbackLocal);
+  }
+
+  for (const url of candidateUrls) {
+    const buf = await readStoredBuffer(url);
+    if (buf) {
+      const parsed = parseJsonSafe<InvoiceSnapshotPayload | null>(
+        buf.toString("utf8"),
+        null
+      );
+      if (parsed && parsed.invoiceNumber === invoiceNumber) {
+        return parsed;
+      }
+    }
+  }
+
+  return null;
+}
+
+async function getNextInvoiceNumber(issuedAt: Date, offset = 0): Promise<string> {
+  const year = issuedAt.getUTCFullYear();
+  const prefix = `INV-${year}-`;
+  const latest = await prisma.invoice.findFirst({
+    where: { invoiceNumber: { startsWith: prefix } },
+    orderBy: { invoiceNumber: "desc" },
+    select: { invoiceNumber: true },
+  });
+
+  let nextSeq = 1;
+  if (latest?.invoiceNumber) {
+    const suffix = latest.invoiceNumber.slice(prefix.length);
+    const parsed = Number.parseInt(suffix, 10);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      nextSeq = parsed + 1;
+    }
+  }
+
+  return `${prefix}${String(nextSeq + offset).padStart(5, "0")}`;
+}
+
+function isUniqueConstraintError(err: unknown): boolean {
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    return err.code === "P2002";
+  }
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: unknown }).code === "P2002"
+  );
+}
+
+async function renderInvoicePdfBuffer(
+  snapshot: InvoiceSnapshotPayload
+): Promise<Buffer> {
+  const issuedAt = new Date(snapshot.issuedAt);
+  const orderCreatedAt = new Date(snapshot.orderCreatedAt);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 40 });
     const chunks: Buffer[] = [];
@@ -170,11 +234,11 @@ async function renderInvoicePdfBuffer(params: {
     doc
       .fontSize(10)
       .font("Helvetica")
-      .text(`Invoice Number: ${params.invoiceNumber}`)
-      .text(`Invoice Date: ${params.issuedAt.toISOString().slice(0, 10)}`)
-      .text(`Order Number: ${params.orderNumber}`)
-      .text(`Order Date: ${params.orderCreatedAt.toISOString().slice(0, 10)}`)
-      .text(`Payment: ${params.paymentMethod} (${params.paymentStatus})`);
+      .text(`Invoice Number: ${snapshot.invoiceNumber}`)
+      .text(`Invoice Date: ${issuedAt.toISOString().slice(0, 10)}`)
+      .text(`Order Number: ${snapshot.orderNumber}`)
+      .text(`Order Date: ${orderCreatedAt.toISOString().slice(0, 10)}`)
+      .text(`Payment: ${snapshot.paymentMethod} (${snapshot.paymentStatus})`);
 
     doc.moveDown(0.8);
 
@@ -182,17 +246,17 @@ async function renderInvoicePdfBuffer(params: {
     const startY = doc.y;
     doc.font("Helvetica-Bold").fontSize(10).text("Sold By:", 40, startY);
     doc.font("Helvetica").fontSize(9);
-    doc.text(params.seller.legalName, 40, doc.y + 2);
-    if (params.seller.gstin) doc.text(`GSTIN: ${params.seller.gstin}`);
-    if (params.seller.address) doc.text(params.seller.address);
-    if (params.seller.state) doc.text(params.seller.state);
+    doc.text(snapshot.seller.legalName, 40, doc.y + 2);
+    if (snapshot.seller.gstin) doc.text(`GSTIN: ${snapshot.seller.gstin}`);
+    if (snapshot.seller.address) doc.text(snapshot.seller.address);
+    if (snapshot.seller.state) doc.text(snapshot.seller.state);
     const sellerEndY = doc.y;
 
     doc.font("Helvetica-Bold").fontSize(10).text("Bill To:", 310, startY);
     doc.font("Helvetica").fontSize(9);
-    const billLines = formatAddressLines(params.buyer.billingAddress);
+    const billLines = formatAddressLines(snapshot.buyer.billingAddress);
     if (billLines.length === 0) {
-      doc.text(params.buyer.name, 310, startY + 14);
+      doc.text(snapshot.buyer.name, 310, startY + 14);
     } else {
       let y = startY + 14;
       for (const line of billLines) {
@@ -200,11 +264,11 @@ async function renderInvoicePdfBuffer(params: {
         y = doc.y;
       }
     }
-    if (params.buyer.gstin) {
-      doc.text(`Buyer GSTIN: ${params.buyer.gstin}`, 310, doc.y);
+    if (snapshot.buyer.gstin) {
+      doc.text(`Buyer GSTIN: ${snapshot.buyer.gstin}`, 310, doc.y);
     }
-    if (params.buyer.email) {
-      doc.text(`Email: ${params.buyer.email}`, 310, doc.y);
+    if (snapshot.buyer.email) {
+      doc.text(`Email: ${snapshot.buyer.email}`, 310, doc.y);
     }
 
     doc.y = Math.max(sellerEndY, doc.y) + 16;
@@ -228,7 +292,7 @@ async function renderInvoicePdfBuffer(params: {
     doc.y = headerY + 18;
     doc.font("Helvetica").fontSize(9);
 
-    params.items.forEach((item, index) => {
+    snapshot.items.forEach((item, index) => {
       const rowY = doc.y;
       const descParts = [`${item.productName} (${item.variantTitle})`, `SKU: ${item.sku}`];
       if (item.isCustomised && item.customisation) {
@@ -261,25 +325,25 @@ async function renderInvoicePdfBuffer(params: {
 
     // Totals summary
     const summaryRows: Array<[string, string, boolean?]> = [
-      ["Subtotal", formatInr(params.totals.subtotal)],
+      ["Subtotal", formatInr(snapshot.totals.subtotal)],
     ];
-    if (Number(params.totals.discountTotal) > 0) {
-      summaryRows.push(["Discount", `-${formatInr(params.totals.discountTotal)}`]);
+    if (Number(snapshot.totals.discountTotal) > 0) {
+      summaryRows.push(["Discount", `-${formatInr(snapshot.totals.discountTotal)}`]);
     }
-    if (Number(params.totals.shippingTotal) > 0) {
-      summaryRows.push(["Shipping", formatInr(params.totals.shippingTotal)]);
+    if (Number(snapshot.totals.shippingTotal) > 0) {
+      summaryRows.push(["Shipping", formatInr(snapshot.totals.shippingTotal)]);
     }
-    if (Number(params.totals.cgstTotal) > 0) {
-      summaryRows.push(["CGST", formatInr(params.totals.cgstTotal)]);
+    if (Number(snapshot.totals.cgstTotal) > 0) {
+      summaryRows.push(["CGST", formatInr(snapshot.totals.cgstTotal)]);
     }
-    if (Number(params.totals.sgstTotal) > 0) {
-      summaryRows.push(["SGST", formatInr(params.totals.sgstTotal)]);
+    if (Number(snapshot.totals.sgstTotal) > 0) {
+      summaryRows.push(["SGST", formatInr(snapshot.totals.sgstTotal)]);
     }
-    if (Number(params.totals.igstTotal) > 0) {
-      summaryRows.push(["IGST", formatInr(params.totals.igstTotal)]);
+    if (Number(snapshot.totals.igstTotal) > 0) {
+      summaryRows.push(["IGST", formatInr(snapshot.totals.igstTotal)]);
     }
-    summaryRows.push(["Total Tax", formatInr(params.totals.taxTotal)]);
-    summaryRows.push(["Grand Total", formatInr(params.totals.grandTotal), true]);
+    summaryRows.push(["Total Tax", formatInr(snapshot.totals.taxTotal)]);
+    summaryRows.push(["Grand Total", formatInr(snapshot.totals.grandTotal), true]);
 
     for (const [label, value, bold] of summaryRows) {
       const y = doc.y;
@@ -306,8 +370,8 @@ async function renderInvoicePdfBuffer(params: {
 
 /**
  * Generates or returns the cached GST PDF invoice for an order.
- * Reads exclusively from immutable `order` and `order_items` snapshots
- * (never live `ProductVariant` prices) and caches the PDF + snapshot in `storageAdapter`.
+ * Reads exclusively from immutable `order` / `order_items` or persisted invoice
+ * JSON snapshots (never live `ProductVariant` prices) and caches in `storageAdapter`.
  */
 export async function getOrGenerateInvoicePdf(orderId: string): Promise<InvoiceResult> {
   const order = await prisma.order.findUnique({
@@ -331,12 +395,31 @@ export async function getOrGenerateInvoicePdf(orderId: string): Promise<InvoiceR
 
   // Return cached PDF if already generated
   if (order.invoice && order.invoice.pdfUrl) {
-    const cachedBuffer = await readCachedInvoiceBuffer(order.invoice.pdfUrl);
+    const cachedBuffer = await readStoredBuffer(order.invoice.pdfUrl);
     if (cachedBuffer) {
       return {
         invoiceNumber: order.invoice.invoiceNumber,
         pdfBuffer: cachedBuffer,
         pdfUrl: order.invoice.pdfUrl,
+      };
+    }
+
+    // Cache miss: re-render from immutable JSON snapshot so live gst_config/Customer edits never alter it
+    const existingSnapshot = await readImmutableInvoiceSnapshot(
+      order.invoice.invoiceNumber,
+      order.invoice.pdfUrl
+    );
+    if (existingSnapshot) {
+      const pdfBuffer = await renderInvoicePdfBuffer(existingSnapshot);
+      const pdfPut = await storageAdapter.putObject(
+        `invoices/${order.invoice.invoiceNumber}.pdf`,
+        pdfBuffer,
+        "application/pdf"
+      );
+      return {
+        invoiceNumber: order.invoice.invoiceNumber,
+        pdfBuffer,
+        pdfUrl: pdfPut.url,
       };
     }
   }
@@ -352,10 +435,8 @@ export async function getOrGenerateInvoicePdf(orderId: string): Promise<InvoiceR
     : shippingAddress;
 
   const issuedAt = order.invoice?.issuedAt ?? new Date();
-  const invoiceNumber =
-    order.invoice?.invoiceNumber ?? (await generateSequentialInvoiceNumber(issuedAt));
 
-  const snapshotPayload = {
+  const buildSnapshot = (invoiceNumber: string): InvoiceSnapshotPayload => ({
     invoiceNumber,
     issuedAt: issuedAt.toISOString(),
     orderId: order.id,
@@ -407,51 +488,102 @@ export async function getOrGenerateInvoicePdf(orderId: string): Promise<InvoiceR
       taxTotal: String(order.taxTotal),
       grandTotal: String(order.grandTotal),
     },
-  };
-
-  const pdfBuffer = await renderInvoicePdfBuffer({
-    invoiceNumber,
-    issuedAt,
-    orderNumber: order.orderNumber,
-    orderCreatedAt: order.createdAt,
-    paymentMethod: order.paymentMethod,
-    paymentStatus: order.paymentStatus,
-    seller: snapshotPayload.seller,
-    buyer: snapshotPayload.buyer,
-    items: snapshotPayload.items,
-    totals: snapshotPayload.totals,
   });
 
-  const pdfPut = await storageAdapter.putObject(
-    `invoices/${invoiceNumber}.pdf`,
-    pdfBuffer,
-    "application/pdf"
-  );
-
-  // Persist immutable invoice snapshot JSON alongside the cached PDF
-  await storageAdapter.putObject(
-    `invoices/${invoiceNumber}.json`,
-    Buffer.from(JSON.stringify(snapshotPayload, null, 2), "utf8"),
-    "application/json"
-  );
-
-  if (!order.invoice) {
-    await prisma.invoice.create({
-      data: {
-        orderId: order.id,
-        invoiceNumber,
-        pdfUrl: pdfPut.url,
-        subtotal: order.subtotal,
-        taxTotal: order.taxTotal,
-        grandTotal: order.grandTotal,
-        issuedAt,
-      },
-    });
+  if (order.invoice) {
+    const snapshot = buildSnapshot(order.invoice.invoiceNumber);
+    const pdfBuffer = await renderInvoicePdfBuffer(snapshot);
+    const pdfPut = await storageAdapter.putObject(
+      `invoices/${snapshot.invoiceNumber}.pdf`,
+      pdfBuffer,
+      "application/pdf"
+    );
+    await storageAdapter.putObject(
+      `invoices/${snapshot.invoiceNumber}.json`,
+      Buffer.from(JSON.stringify(snapshot, null, 2), "utf8"),
+      "application/json"
+    );
+    return {
+      invoiceNumber: snapshot.invoiceNumber,
+      pdfBuffer,
+      pdfUrl: pdfPut.url,
+    };
   }
 
-  return {
-    invoiceNumber,
-    pdfBuffer,
-    pdfUrl: pdfPut.url,
-  };
+  const maxAttempts = 5;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const invoiceNumber = await getNextInvoiceNumber(issuedAt, attempt);
+    const snapshot = buildSnapshot(invoiceNumber);
+    const pdfBuffer = await renderInvoicePdfBuffer(snapshot);
+
+    const pdfPut = await storageAdapter.putObject(
+      `invoices/${invoiceNumber}.pdf`,
+      pdfBuffer,
+      "application/pdf"
+    );
+    await storageAdapter.putObject(
+      `invoices/${invoiceNumber}.json`,
+      Buffer.from(JSON.stringify(snapshot, null, 2), "utf8"),
+      "application/json"
+    );
+
+    try {
+      await prisma.invoice.create({
+        data: {
+          orderId: order.id,
+          invoiceNumber,
+          pdfUrl: pdfPut.url,
+          subtotal: order.subtotal,
+          taxTotal: order.taxTotal,
+          grandTotal: order.grandTotal,
+          issuedAt,
+        },
+      });
+
+      return {
+        invoiceNumber,
+        pdfBuffer,
+        pdfUrl: pdfPut.url,
+      };
+    } catch (err) {
+      if (!isUniqueConstraintError(err)) {
+        throw err;
+      }
+
+      // Check if another concurrent call already created the invoice for this order
+      const existingForOrder = await prisma.invoice.findUnique({
+        where: { orderId: order.id },
+      });
+      if (existingForOrder) {
+        const cached = existingForOrder.pdfUrl
+          ? await readStoredBuffer(existingForOrder.pdfUrl)
+          : null;
+        if (cached) {
+          return {
+            invoiceNumber: existingForOrder.invoiceNumber,
+            pdfBuffer: cached,
+            pdfUrl: existingForOrder.pdfUrl!,
+          };
+        }
+        const existingSnap = await readImmutableInvoiceSnapshot(
+          existingForOrder.invoiceNumber,
+          existingForOrder.pdfUrl
+        );
+        const existingPdf = existingSnap
+          ? await renderInvoicePdfBuffer(existingSnap)
+          : pdfBuffer;
+        return {
+          invoiceNumber: existingForOrder.invoiceNumber,
+          pdfBuffer: existingPdf,
+          pdfUrl: existingForOrder.pdfUrl ?? pdfPut.url,
+        };
+      }
+
+      // Otherwise, clean up the colliding artifacts and retry with next sequence
+      await storageAdapter.deleteObject(`invoices/${invoiceNumber}.pdf`).catch(() => {});
+      await storageAdapter.deleteObject(`invoices/${invoiceNumber}.json`).catch(() => {});
+    }
+  }
+
+  throw new Error("Failed to allocate a unique invoice number after retries");
 }

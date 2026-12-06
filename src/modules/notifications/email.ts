@@ -47,7 +47,11 @@ function buildOrderEmailContent(
     process.env.SMTP_FROM?.trim() ||
     "orders@anamikagarments.in";
   const orderNumber = String(payload.orderNumber ?? "");
-  const recipient = String(payload.to ?? payload.email ?? adminFallback).trim();
+  const isAdminNotification =
+    type === "ADMIN_NEW_ORDER" || type === "BULK_ENQUIRY";
+  const recipient = isAdminNotification
+    ? String(payload.to ?? adminFallback).trim()
+    : String(payload.to ?? payload.email ?? "").trim();
 
   switch (type) {
     case "ORDER_CONFIRMED": {
@@ -126,12 +130,21 @@ async function sendEmailWithRetry(params: {
   const log = await prisma.notificationLog.create({
     data: {
       channel: "EMAIL",
-      recipient: params.recipient,
+      recipient: params.recipient || "(missing)",
       subject: params.subject,
       template: params.template,
       status: NotificationStatus.PENDING,
     },
   });
+
+  if (!params.recipient) {
+    const errorMsg = "Missing recipient email address";
+    await prisma.notificationLog.update({
+      where: { id: log.id },
+      data: { status: NotificationStatus.FAILED, error: errorMsg },
+    });
+    return { success: false, logId: log.id, error: errorMsg };
+  }
 
   const smtp = getSmtpConfig();
   if (!smtp.host) {

@@ -25,15 +25,21 @@ export async function POST(req: Request): Promise<NextResponse> {
     webhookSecret = process.env.NIMBUSPOST_WEBHOOK_SECRET?.trim() || "";
   }
 
-  if (webhookSecret) {
-    const signature =
-      req.headers.get("x-nimbuspost-signature") ||
-      req.headers.get("x-hmac-sha256") ||
-      req.headers.get("x-nimbus-signature");
+  // Fail closed: never accept unauthenticated webhooks when secret is missing
+  if (!webhookSecret) {
+    return NextResponse.json(
+      { error: "NimbusPost webhook secret is not configured" },
+      { status: 500 }
+    );
+  }
 
-    if (!verifyNimbusPostWebhookSignature(rawBody, signature, webhookSecret)) {
-      return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
-    }
+  const signature =
+    req.headers.get("x-nimbuspost-signature") ||
+    req.headers.get("x-hmac-sha256") ||
+    req.headers.get("x-nimbus-signature");
+
+  if (!verifyNimbusPostWebhookSignature(rawBody, signature, webhookSecret)) {
+    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
   }
 
   let payload: Record<string, unknown>;

@@ -111,8 +111,10 @@ vi.mock("nodemailer", () => ({
 import { encryptSecret } from "@/lib/crypto";
 import { getOrGenerateInvoicePdf } from "@/modules/invoices/pdf";
 import { POST as expireReservationsPost } from "@/app/api/cron/expire-reservations/route";
+import { POST as nimbuspostWebhookPost } from "@/app/api/webhooks/nimbuspost/route";
 import { NimbusPostProvider } from "@/modules/shipping/nimbuspost";
 import type { ShippingProvider } from "@/modules/shipping/provider";
+import { applyShipmentTrackingUpdate } from "@/modules/shipping/tracking-sync";
 import { sendOrderEmail, sendPasswordResetEmail } from "@/modules/notifications/email";
 
 describe("Task 10: Shipping, Cron, GST PDF Invoices & Email Notifications", () => {
@@ -209,7 +211,7 @@ describe("Task 10: Shipping, Cron, GST PDF Invoices & Email Notifications", () =
           stateCode: "08",
         }),
       });
-      mockPrisma.invoice.count.mockResolvedValueOnce(0);
+      mockPrisma.invoice.findFirst.mockResolvedValueOnce(null);
 
       let storedPdfBuffer: Buffer | null = null;
       mockPutObject.mockImplementation(async (key: string, buf: Buffer) => {
@@ -486,6 +488,173 @@ describe("Task 10: Shipping, Cron, GST PDF Invoices & Email Notifications", () =
             status: NotificationStatus.FAILED,
             error: expect.stringContaining("SMTP connection refused"),
           }),
+        })
+      );
+    });
+
+    it("routes ADMIN_NEW_ORDER and BULK_ENQUIRY to admin (never payload.email) and fails customer emails missing a recipient", async () => {
+      process.env.ADMIN_NOTIFICATION_EMAIL = "admin@anamikagarments.in";
+      mockPrisma.notificationLog.create
+        .mockResolvedValueOnce({ id: "nlog_admin" })
+        .mockResolvedValueOnce({ id: "nlog_bulk" })
+        .mockResolvedValueOnce({ id: "nlog_missing" });
+      mockPrisma.notificationLog.update.mockResolvedValue({});
+      mockSendMail.mockResolvedValue({ messageId: "msg_ok" });
+
+      await sendOrderEmail("ADMIN_NEW_ORDER", {
+        email: "customer@example.com",
+        orderNumber: "ORD-2026-0099",
+        grandTotal: 1999,
+      });
+
+      expect(mockSendMail).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          to: "admin@anamikagarments.in",
+        })
+      );
+
+      await sendOrderEmail("BULK_ENQUIRY", {
+        email: "enquirer@hospital.org",
+        organisationName: "City Hospital",
+      });
+
+      expect(mockSendMail).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          to: "admin@anamikagarments.in",
+        })
+      );
+
+      const missingRes = await sendOrderEmail("ORDER_CONFIRMED", {
+        orderNumber: "ORD-2026-0100",
+      });
+
+      expect(missingRes.success).toBe(false);
+      expect(mockSendMail).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.notificationLog.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "nlog_missing" },
+          data: expect.objectContaining({
+            status: NotificationStatus.FAILED,
+            error: "Missing recipient email address",
+          }),
+        })
+      );
+    });
+  });
+
+  describe("NimbusPost webhook & tracking sync", () => {
+    it("fails closed when webhook secret is missing (500) and rejects invalid signature (401)", async () => {
+      mockPrisma.integrationCredential.findUnique.mockResolvedValue(null);
+      delete process.env.NIMBUSPOST_WEBHOOK_SECRET;
+
+      const reqNoSecret = new Request("http://localhost/api/webhooks/nimbuspost", {
+        method: "POST",
+        body: JSON.stringify({ awb: "AWB123", status: "DELIVERED" }),
+      });
+      const resNoSecret = await nimbuspostWebhookPost(reqNoSecret);
+      expect(resNoSecret.status).toBe(500);
+
+      process.env.NIMBUSPOST_WEBHOOK_SECRET = "wh_secret_123";
+      const reqBadSig = new Request("http://localhost/api/webhooks/nimbuspost", {
+        method: "POST",
+        headers: { "x-nimbuspost-signature": "invalid-sig" },
+        body: JSON.stringify({ awb: "AWB123", status: "DELIVERED" }),
+      });
+      const resBadSig = await nimbuspostWebhookPost(reqBadSig);
+      expect(resBadSig.status).toBe(401);
+    });
+
+    it("prevents regression from DELIVERED and steps READY_TO_SHIP -> SHIPPED -> DELIVERED with email", async () => {
+      // Case 1: already DELIVERED should not regress to IN_TRANSIT
+      mockPrisma.shipment.findFirst.mockResolvedValueOnce({
+        id: "ship_done",
+        awb: "AWB_DONE",
+        courierName: "Delhivery",
+        trackingUrl: "https://track.example.com/AWB_DONE",
+        status: ShipmentStatus.DELIVERED,
+        shippedAt: new Date("2026-05-01T10:00:00Z"),
+        deliveredAt: new Date("2026-05-03T10:00:00Z"),
+        order: {
+          id: "ord_done",
+          orderNumber: "ORD-DONE",
+          orderStatus: OrderStatus.DELIVERED,
+          guestEmail: "buyer@example.com",
+          customer: null,
+        },
+      });
+      mockPrisma.shipmentEvent.findFirst.mockResolvedValueOnce({ id: "evt_existing" });
+
+      const noRegress = await applyShipmentTrackingUpdate({
+        shipmentId: "ship_done",
+        nextStatus: ShipmentStatus.IN_TRANSIT,
+        events: [
+          {
+            status: "IN_TRANSIT",
+            normalizedStatus: ShipmentStatus.IN_TRANSIT,
+            occurredAt: new Date("2026-05-02T10:00:00Z"),
+          },
+        ],
+      });
+
+      expect(noRegress.updated).toBe(false);
+      expect(noRegress.transitionedOrderTo).toBeNull();
+      expect(mockPrisma.shipment.update).not.toHaveBeenCalled();
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+
+      // Case 2: direct jump from BOOKED / READY_TO_SHIP to DELIVERED
+      mockPrisma.shipment.findFirst.mockResolvedValueOnce({
+        id: "ship_jump",
+        awb: "AWB_JUMP",
+        courierName: "Delhivery",
+        trackingUrl: "https://track.example.com/AWB_JUMP",
+        status: ShipmentStatus.BOOKED,
+        shippedAt: null,
+        deliveredAt: null,
+        order: {
+          id: "ord_jump",
+          orderNumber: "ORD-JUMP",
+          orderStatus: OrderStatus.READY_TO_SHIP,
+          guestEmail: "buyer@example.com",
+          customer: null,
+        },
+      });
+      mockPrisma.shipment.update.mockResolvedValue({});
+      mockPrisma.shipmentEvent.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.shipmentEvent.create.mockResolvedValue({});
+      mockPrisma.order.update.mockResolvedValue({});
+      mockPrisma.orderStatusHistory.create.mockResolvedValue({});
+      mockPrisma.notificationLog.create.mockResolvedValueOnce({ id: "nlog_deliv" });
+      mockPrisma.notificationLog.update.mockResolvedValue({});
+      mockSendMail.mockResolvedValueOnce({ messageId: "msg_deliv" });
+
+      const jumped = await applyShipmentTrackingUpdate({
+        shipmentId: "ship_jump",
+        nextStatus: ShipmentStatus.DELIVERED,
+        events: [
+          {
+            status: "DELIVERED",
+            normalizedStatus: ShipmentStatus.DELIVERED,
+            occurredAt: new Date("2026-05-05T14:00:00Z"),
+          },
+        ],
+      });
+
+      expect(jumped.updated).toBe(true);
+      expect(jumped.transitionedOrderTo).toBe(OrderStatus.DELIVERED);
+      expect(mockPrisma.order.update).toHaveBeenNthCalledWith(1, {
+        where: { id: "ord_jump" },
+        data: { orderStatus: OrderStatus.SHIPPED },
+      });
+      expect(mockPrisma.order.update).toHaveBeenNthCalledWith(2, {
+        where: { id: "ord_jump" },
+        data: { orderStatus: OrderStatus.DELIVERED },
+      });
+      expect(mockSendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: "buyer@example.com",
+          subject: expect.stringContaining("ORD-JUMP"),
         })
       );
     });

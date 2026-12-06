@@ -4,6 +4,22 @@ import { sendOrderEmail } from "@/modules/notifications/email";
 import { isValidOrderTransition } from "@/modules/orders/state-machine";
 import type { TrackingEventDTO } from "./provider";
 
+const SHIPMENT_STATUS_RANK: Record<ShipmentStatus, number> = {
+  [ShipmentStatus.PENDING]: 0,
+  [ShipmentStatus.BOOKED]: 1,
+  [ShipmentStatus.IN_TRANSIT]: 2,
+  [ShipmentStatus.OUT_FOR_DELIVERY]: 3,
+  [ShipmentStatus.DELIVERED]: 4,
+  [ShipmentStatus.RTO]: 4,
+  [ShipmentStatus.CANCELLED]: 4,
+};
+
+const TERMINAL_SHIPMENT_STATUSES = new Set<ShipmentStatus>([
+  ShipmentStatus.DELIVERED,
+  ShipmentStatus.RTO,
+  ShipmentStatus.CANCELLED,
+]);
+
 function targetOrderStatusForShipment(
   shipmentStatus: ShipmentStatus
 ): OrderStatus | null {
@@ -20,6 +36,55 @@ function targetOrderStatusForShipment(
   }
 }
 
+function resolveOrderTransitionPath(
+  current: OrderStatus,
+  target: OrderStatus
+): OrderStatus[] {
+  if (current === target) {
+    return [];
+  }
+  if (isValidOrderTransition(current, target)) {
+    return [target];
+  }
+
+  if (target === OrderStatus.DELIVERED) {
+    switch (current) {
+      case OrderStatus.READY_TO_SHIP:
+        return [OrderStatus.SHIPPED, OrderStatus.DELIVERED];
+      case OrderStatus.PROCESSING:
+        return [OrderStatus.READY_TO_SHIP, OrderStatus.SHIPPED, OrderStatus.DELIVERED];
+      case OrderStatus.CONFIRMED:
+        return [
+          OrderStatus.PROCESSING,
+          OrderStatus.READY_TO_SHIP,
+          OrderStatus.SHIPPED,
+          OrderStatus.DELIVERED,
+        ];
+      default:
+        return [];
+    }
+  }
+
+  if (target === OrderStatus.SHIPPED) {
+    switch (current) {
+      case OrderStatus.PROCESSING:
+        return [OrderStatus.READY_TO_SHIP, OrderStatus.SHIPPED];
+      case OrderStatus.CONFIRMED:
+        return [OrderStatus.PROCESSING, OrderStatus.READY_TO_SHIP, OrderStatus.SHIPPED];
+      default:
+        return [];
+    }
+  }
+
+  if (target === OrderStatus.DELIVERY_EXCEPTION_RTO) {
+    if (current === OrderStatus.READY_TO_SHIP) {
+      return [OrderStatus.SHIPPED, OrderStatus.DELIVERY_EXCEPTION_RTO];
+    }
+  }
+
+  return [];
+}
+
 export interface ApplyTrackingUpdateInput {
   shipmentId: string;
   nextStatus: ShipmentStatus;
@@ -28,8 +93,9 @@ export interface ApplyTrackingUpdateInput {
 }
 
 /**
- * Applies shipment status, deduplicated shipment events, order status transitions,
- * and customer shipping/delivery notifications in a single transaction.
+ * Applies shipment status (without regressing terminal or higher-ranked states),
+ * deduplicated shipment events, stepped order status transitions, and customer
+ * shipping/delivery notifications in a single transaction.
  */
 export async function applyShipmentTrackingUpdate(
   input: ApplyTrackingUpdateInput
@@ -55,19 +121,29 @@ export async function applyShipmentTrackingUpdate(
     }
 
     const now = new Date();
-    const statusChanged = shipment.status !== input.nextStatus;
+    const isCurrentTerminal = TERMINAL_SHIPMENT_STATUSES.has(shipment.status);
+    const currentRank = SHIPMENT_STATUS_RANK[shipment.status];
+    const nextRank = SHIPMENT_STATUS_RANK[input.nextStatus];
+    const allowStatusUpdate = !isCurrentTerminal && nextRank >= currentRank;
+
+    const effectiveStatus = allowStatusUpdate ? input.nextStatus : shipment.status;
+    const statusChanged = allowStatusUpdate && shipment.status !== input.nextStatus;
     const isShippedNow =
-      (input.nextStatus === ShipmentStatus.IN_TRANSIT ||
-        input.nextStatus === ShipmentStatus.OUT_FOR_DELIVERY) &&
+      allowStatusUpdate &&
+      (effectiveStatus === ShipmentStatus.IN_TRANSIT ||
+        effectiveStatus === ShipmentStatus.OUT_FOR_DELIVERY ||
+        effectiveStatus === ShipmentStatus.DELIVERED) &&
       !shipment.shippedAt;
     const isDeliveredNow =
-      input.nextStatus === ShipmentStatus.DELIVERED && !shipment.deliveredAt;
+      allowStatusUpdate &&
+      effectiveStatus === ShipmentStatus.DELIVERED &&
+      !shipment.deliveredAt;
 
     if (statusChanged || input.trackingUrl || isShippedNow || isDeliveredNow) {
       await tx.shipment.update({
         where: { id: shipment.id },
         data: {
-          status: input.nextStatus,
+          status: effectiveStatus,
           ...(input.trackingUrl ? { trackingUrl: input.trackingUrl } : {}),
           ...(isShippedNow ? { shippedAt: now } : {}),
           ...(isDeliveredNow ? { deliveredAt: now } : {}),
@@ -75,6 +151,7 @@ export async function applyShipmentTrackingUpdate(
       });
     }
 
+    let insertedEvents = 0;
     for (const evt of input.events) {
       const existing = await tx.shipmentEvent.findFirst({
         where: {
@@ -95,31 +172,40 @@ export async function applyShipmentTrackingUpdate(
             occurredAt: evt.occurredAt,
           },
         });
+        insertedEvents += 1;
       }
     }
 
-    const desiredOrderStatus = targetOrderStatusForShipment(input.nextStatus);
+    const desiredOrderStatus = allowStatusUpdate
+      ? targetOrderStatusForShipment(effectiveStatus)
+      : null;
     let transitionedOrderTo: OrderStatus | null = null;
 
-    if (
-      desiredOrderStatus &&
-      isValidOrderTransition(shipment.order.orderStatus, desiredOrderStatus)
-    ) {
-      await tx.order.update({
-        where: { id: shipment.order.id },
-        data: { orderStatus: desiredOrderStatus },
-      });
+    if (desiredOrderStatus) {
+      const steps = resolveOrderTransitionPath(
+        shipment.order.orderStatus,
+        desiredOrderStatus
+      );
+      let prevStatus = shipment.order.orderStatus;
 
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId: shipment.order.id,
-          fromStatus: shipment.order.orderStatus,
-          toStatus: desiredOrderStatus,
-          note: `Shipment tracking updated to ${input.nextStatus}`,
-        },
-      });
+      for (const stepStatus of steps) {
+        await tx.order.update({
+          where: { id: shipment.order.id },
+          data: { orderStatus: stepStatus },
+        });
 
-      transitionedOrderTo = desiredOrderStatus;
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: shipment.order.id,
+            fromStatus: prevStatus,
+            toStatus: stepStatus,
+            note: `Shipment tracking updated to ${effectiveStatus}`,
+          },
+        });
+
+        prevStatus = stepStatus;
+        transitionedOrderTo = stepStatus;
+      }
     }
 
     const recipient = shipment.order.customer?.email || shipment.order.guestEmail;
@@ -141,7 +227,7 @@ export async function applyShipmentTrackingUpdate(
         : null;
 
     return {
-      updated: statusChanged || input.events.length > 0 || transitionedOrderTo !== null,
+      updated: statusChanged || insertedEvents > 0 || transitionedOrderTo !== null,
       transitionedOrderTo,
       emailPayload,
     };
