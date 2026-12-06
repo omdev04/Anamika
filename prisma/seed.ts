@@ -1,6 +1,12 @@
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { PrismaClient, PublishStatus, AttributeType, BrandingStatus } from "@prisma/client";
+import {
+  PrismaClient,
+  PublishStatus,
+  AttributeType,
+  BrandingStatus,
+  StockMovementType,
+} from "@prisma/client";
 import { DEFAULT_THEME_TOKENS } from "../src/modules/branding/tokens";
 
 const ROLES = [
@@ -97,6 +103,7 @@ const ATTRIBUTES: Array<{
       { value: "2XL/3XL", slug: "2xl-3xl", sortOrder: 18 },
       { value: "4XL/5XL", slug: "4xl-5xl", sortOrder: 19 },
       { value: "Standard", slug: "standard", sortOrder: 20 },
+      { value: "3.5m Cut", slug: "3-5m-cut", sortOrder: 21 },
     ],
   },
   {
@@ -131,6 +138,7 @@ const ATTRIBUTES: Array<{
       { value: "Woollen Blend", slug: "woollen-blend", sortOrder: 4 },
       { value: "Acrylic", slug: "acrylic", sortOrder: 5 },
       { value: "Metal/PVC", slug: "metal-pvc", sortOrder: 6 },
+      { value: "Glass", slug: "glass", sortOrder: 7 },
     ],
   },
   {
@@ -161,18 +169,31 @@ export const NAMEPLATE_CATEGORY_MAPPINGS = [
   { key: "ADMIN_STAFF", label: "Admin / Reception", backgroundHex: "#111827", textHex: "#FFFFFF" },
 ] as const;
 
+interface VariantAttrRef {
+  attributeSlug: string;
+  valueSlug: string;
+}
+
 interface SeedProductDef {
   name: string;
   slug: string;
   categorySlug: string;
   professionSlugs: string[];
+  materialSlug: string;
+  fittingSlug: string;
   shortDescription: string;
   basePrice: string;
   status: PublishStatus;
   isCustomisable?: boolean;
   codAllowed?: boolean;
   isFeatured?: boolean;
-  variants: Array<{ sku: string; title: string; price: string; stock: number }>;
+  variants: Array<{
+    sku: string;
+    title: string;
+    price: string;
+    stock: number;
+    attributeValues: VariantAttrRef[];
+  }>;
 }
 
 const INITIAL_PRODUCTS: SeedProductDef[] = [
@@ -182,6 +203,8 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "half-sleeve-pure-cotton-doctor-apron",
     categorySlug: "doctor-aprons",
     professionSlugs: ["doctors", "dental", "students"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "regular-fit",
     shortDescription: "100% breathable pure cotton half-sleeve doctor apron with 3 utility pockets.",
     basePrice: "650.00",
     status: PublishStatus.PUBLISHED,
@@ -191,6 +214,10 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
       title: `White / Size ${size}`,
       price: "650.00",
       stock: 40,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: String(size) },
+      ],
     })),
   },
   {
@@ -198,6 +225,8 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "half-sleeve-cotton-mix-doctor-apron",
     categorySlug: "doctor-aprons",
     professionSlugs: ["doctors", "students", "paramedical-ot"],
+    materialSlug: "cotton-mix",
+    fittingSlug: "regular-fit",
     shortDescription: "Wrinkle-resistant cotton-mix half-sleeve apron built for long clinical shifts.",
     basePrice: "480.00",
     status: PublishStatus.PUBLISHED,
@@ -207,6 +236,10 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
       title: `White / Size ${size}`,
       price: "480.00",
       stock: 50,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: String(size) },
+      ],
     })),
   },
   {
@@ -214,6 +247,8 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "half-sleeve-designer-doctor-apron",
     categorySlug: "doctor-aprons",
     professionSlugs: ["doctors", "dental"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "slim-fit",
     shortDescription: "Tailored Mandarin-collar designer apron with concealed placket.",
     basePrice: "750.00",
     status: PublishStatus.PUBLISHED,
@@ -223,6 +258,10 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
       title: `White / Size ${size}`,
       price: "750.00",
       stock: 25,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: String(size) },
+      ],
     })),
   },
   {
@@ -230,6 +269,8 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "stitched-nursing-uniform",
     categorySlug: "nursing-uniforms",
     professionSlugs: ["nursing-staff"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "ladies-fit",
     shortDescription: "Classic stitched nursing uniform set available in Camel and Clinical White.",
     basePrice: "850.00",
     status: PublishStatus.PUBLISHED,
@@ -240,12 +281,20 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
         title: `Camel / ${sz}`,
         price: "850.00",
         stock: 30,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "camel" },
+          { attributeSlug: "size", valueSlug: sz.toLowerCase() },
+        ],
       })),
       ...["S", "M", "L", "XL", "XXL"].map((sz) => ({
         sku: `AG-NUR-WHT-${sz}`,
         title: `White / ${sz}`,
         price: "850.00",
         stock: 30,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "white" },
+          { attributeSlug: "size", valueSlug: sz.toLowerCase() },
+        ],
       })),
     ],
   },
@@ -254,17 +303,73 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "scrub-suit-ot-dress",
     categorySlug: "scrubs-ot-dress",
     professionSlugs: ["doctors", "paramedical-ot", "nursing-staff", "dental"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "unisex",
     shortDescription: "Soft poly-cotton V-neck surgical scrub top and drawstring trouser set.",
     basePrice: "950.00",
     status: PublishStatus.PUBLISHED,
     isFeatured: true,
     variants: [
-      { sku: "AG-SCR-NAVY-SM", title: "Midnight Navy / S/M", price: "950.00", stock: 35 },
-      { sku: "AG-SCR-NAVY-LXL", title: "Midnight Navy / L/XL", price: "950.00", stock: 35 },
-      { sku: "AG-SCR-TEAL-SM", title: "Clinical Teal / S/M", price: "950.00", stock: 35 },
-      { sku: "AG-SCR-TEAL-LXL", title: "Clinical Teal / L/XL", price: "950.00", stock: 35 },
-      { sku: "AG-SCR-TEAL-2X3X", title: "Clinical Teal / 2XL/3XL", price: "1050.00", stock: 20 },
-      { sku: "AG-SCR-TEAL-4X5X", title: "Clinical Teal / 4XL/5XL", price: "1150.00", stock: 15 },
+      {
+        sku: "AG-SCR-NAVY-SM",
+        title: "Midnight Navy / S/M",
+        price: "950.00",
+        stock: 35,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "midnight-navy" },
+          { attributeSlug: "size", valueSlug: "s-m" },
+        ],
+      },
+      {
+        sku: "AG-SCR-NAVY-LXL",
+        title: "Midnight Navy / L/XL",
+        price: "950.00",
+        stock: 35,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "midnight-navy" },
+          { attributeSlug: "size", valueSlug: "l-xl" },
+        ],
+      },
+      {
+        sku: "AG-SCR-TEAL-SM",
+        title: "Clinical Teal / S/M",
+        price: "950.00",
+        stock: 35,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "clinical-teal" },
+          { attributeSlug: "size", valueSlug: "s-m" },
+        ],
+      },
+      {
+        sku: "AG-SCR-TEAL-LXL",
+        title: "Clinical Teal / L/XL",
+        price: "950.00",
+        stock: 35,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "clinical-teal" },
+          { attributeSlug: "size", valueSlug: "l-xl" },
+        ],
+      },
+      {
+        sku: "AG-SCR-TEAL-2X3X",
+        title: "Clinical Teal / 2XL/3XL",
+        price: "1050.00",
+        stock: 20,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "clinical-teal" },
+          { attributeSlug: "size", valueSlug: "2xl-3xl" },
+        ],
+      },
+      {
+        sku: "AG-SCR-TEAL-4X5X",
+        title: "Clinical Teal / 4XL/5XL",
+        price: "1150.00",
+        stock: 15,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "clinical-teal" },
+          { attributeSlug: "size", valueSlug: "4xl-5xl" },
+        ],
+      },
     ],
   },
   {
@@ -272,6 +377,8 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "hospital-uniform-sweater",
     categorySlug: "sweaters",
     professionSlugs: ["doctors", "nursing-staff", "paramedical-ot"],
+    materialSlug: "woollen-blend",
+    fittingSlug: "unisex",
     shortDescription: "Warm woollen-blend V-neck hospital uniform sweater.",
     basePrice: "799.00",
     status: PublishStatus.PUBLISHED,
@@ -280,6 +387,10 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
       title: `Midnight Navy / ${sz}`,
       price: "799.00",
       stock: 25,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "midnight-navy" },
+        { attributeSlug: "size", valueSlug: sz.toLowerCase() },
+      ],
     })),
   },
   {
@@ -287,12 +398,32 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "id-card-lanyard-with-holder",
     categorySlug: "accessories",
     professionSlugs: ["doctors", "nursing-staff", "paramedical-ot", "students", "industrial"],
+    materialSlug: "metal-pvc",
+    fittingSlug: "unisex",
     shortDescription: "Heavy-duty satin lanyard with clear vertical/horizontal ID badge holder.",
     basePrice: "60.00",
     status: PublishStatus.PUBLISHED,
     variants: [
-      { sku: "AG-ACC-LAN-NAVY", title: "Midnight Navy / Standard", price: "60.00", stock: 200 },
-      { sku: "AG-ACC-LAN-TEAL", title: "Clinical Teal / Standard", price: "60.00", stock: 200 },
+      {
+        sku: "AG-ACC-LAN-NAVY",
+        title: "Midnight Navy / Standard",
+        price: "60.00",
+        stock: 200,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "midnight-navy" },
+          { attributeSlug: "size", valueSlug: "standard" },
+        ],
+      },
+      {
+        sku: "AG-ACC-LAN-TEAL",
+        title: "Clinical Teal / Standard",
+        price: "60.00",
+        stock: 200,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "clinical-teal" },
+          { attributeSlug: "size", valueSlug: "standard" },
+        ],
+      },
     ],
   },
   {
@@ -300,6 +431,8 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "custom-engraved-name-plate",
     categorySlug: "name-plates",
     professionSlugs: ["doctors", "nursing-staff", "paramedical-ot", "dental", "students"],
+    materialSlug: "acrylic",
+    fittingSlug: "unisex",
     shortDescription: "Personalised medical name plate with profession-coded colour and pin, magnetic, or glass finish.",
     basePrice: "150.00",
     status: PublishStatus.PUBLISHED,
@@ -307,9 +440,36 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     codAllowed: false,
     isFeatured: true,
     variants: [
-      { sku: "AG-NP-STD-PIN", title: "Standard Acrylic / Pin", price: "150.00", stock: 500 },
-      { sku: "AG-NP-STD-MAG", title: "Standard Acrylic / Magnetic", price: "200.00", stock: 500 },
-      { sku: "AG-NP-GLS-MAG", title: "Glass Finish / Magnetic", price: "250.00", stock: 500 },
+      {
+        sku: "AG-NP-STD-PIN",
+        title: "Standard Acrylic / Pin",
+        price: "150.00",
+        stock: 500,
+        attributeValues: [
+          { attributeSlug: "material", valueSlug: "acrylic" },
+          { attributeSlug: "size", valueSlug: "standard" },
+        ],
+      },
+      {
+        sku: "AG-NP-STD-MAG",
+        title: "Standard Acrylic / Magnetic",
+        price: "200.00",
+        stock: 500,
+        attributeValues: [
+          { attributeSlug: "material", valueSlug: "acrylic" },
+          { attributeSlug: "size", valueSlug: "standard" },
+        ],
+      },
+      {
+        sku: "AG-NP-GLS-MAG",
+        title: "Glass Finish / Magnetic",
+        price: "250.00",
+        stock: 500,
+        attributeValues: [
+          { attributeSlug: "material", valueSlug: "glass" },
+          { attributeSlug: "size", valueSlug: "standard" },
+        ],
+      },
     ],
   },
   {
@@ -317,6 +477,8 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "full-sleeve-pure-cotton-doctor-apron",
     categorySlug: "doctor-aprons",
     professionSlugs: ["doctors", "dental", "students"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "regular-fit",
     shortDescription: "Full-length pure cotton lab and consultation coat with buttoned cuffs.",
     basePrice: "720.00",
     status: PublishStatus.PUBLISHED,
@@ -325,6 +487,10 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
       title: `White / Size ${size}`,
       price: "720.00",
       stock: 30,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: String(size) },
+      ],
     })),
   },
 
@@ -334,60 +500,138 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     slug: "full-sleeve-cotton-mix-doctor-apron",
     categorySlug: "doctor-aprons",
     professionSlugs: ["doctors", "students"],
+    materialSlug: "cotton-mix",
+    fittingSlug: "regular-fit",
     shortDescription: "Cotton-mix full-sleeve doctor apron (pricing and sizes pending final confirmation).",
     basePrice: "550.00",
     status: PublishStatus.DRAFT,
-    variants: [{ sku: "AG-ACM-FS-38", title: "White / Size 38", price: "550.00", stock: 0 }],
+    variants: [
+      {
+        sku: "AG-ACM-FS-38",
+        title: "White / Size 38",
+        price: "550.00",
+        stock: 0,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "white" },
+          { attributeSlug: "size", valueSlug: "38" },
+        ],
+      },
+    ],
   },
   {
     name: "Unstitched Nursing Uniform Fabric",
     slug: "unstitched-nursing-uniform-fabric",
     categorySlug: "nursing-uniforms",
     professionSlugs: ["nursing-staff"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "unisex",
     shortDescription: "Unstitched suiting length for custom-tailored nursing uniforms.",
     basePrice: "600.00",
     status: PublishStatus.DRAFT,
-    variants: [{ sku: "AG-NUR-UNST-STD", title: "Camel / 3.5m Cut", price: "600.00", stock: 0 }],
+    variants: [
+      {
+        sku: "AG-NUR-UNST-STD",
+        title: "Camel / 3.5m Cut",
+        price: "600.00",
+        stock: 0,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "camel" },
+          { attributeSlug: "size", valueSlug: "3-5m-cut" },
+        ],
+      },
+    ],
   },
   {
     name: "OT Cap & Mask Reusable Set",
     slug: "ot-cap-mask-reusable-set",
     categorySlug: "scrubs-ot-dress",
     professionSlugs: ["doctors", "paramedical-ot"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "unisex",
     shortDescription: "Autoclavable cotton surgical cap and tie-back mask set.",
     basePrice: "180.00",
     status: PublishStatus.DRAFT,
-    variants: [{ sku: "AG-OT-CAP-STD", title: "Clinical Teal / Standard", price: "180.00", stock: 0 }],
+    variants: [
+      {
+        sku: "AG-OT-CAP-STD",
+        title: "Clinical Teal / Standard",
+        price: "180.00",
+        stock: 0,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "clinical-teal" },
+          { attributeSlug: "size", valueSlug: "standard" },
+        ],
+      },
+    ],
   },
   {
     name: "Stethoscope Protective Pouch",
     slug: "stethoscope-protective-pouch",
     categorySlug: "accessories",
     professionSlugs: ["doctors", "nursing-staff", "students"],
+    materialSlug: "metal-pvc",
+    fittingSlug: "unisex",
     shortDescription: "Padded zip case for stethoscopes and pocket diagnostic tools.",
     basePrice: "299.00",
     status: PublishStatus.DRAFT,
-    variants: [{ sku: "AG-ACC-STETH-BLK", title: "Black / Standard", price: "299.00", stock: 0 }],
+    variants: [
+      {
+        sku: "AG-ACC-STETH-BLK",
+        title: "Black / Standard",
+        price: "299.00",
+        stock: 0,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "black" },
+          { attributeSlug: "size", valueSlug: "standard" },
+        ],
+      },
+    ],
   },
   {
     name: "Medical Student Lab Apron",
     slug: "medical-student-lab-apron",
     categorySlug: "doctor-aprons",
     professionSlugs: ["students"],
+    materialSlug: "cotton-mix",
+    fittingSlug: "regular-fit",
     shortDescription: "Economy student lab apron for MBBS and allied health practicals.",
     basePrice: "399.00",
     status: PublishStatus.DRAFT,
-    variants: [{ sku: "AG-STU-LAB-38", title: "White / Size 38", price: "399.00", stock: 0 }],
+    variants: [
+      {
+        sku: "AG-STU-LAB-38",
+        title: "White / Size 38",
+        price: "399.00",
+        stock: 0,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "white" },
+          { attributeSlug: "size", valueSlug: "38" },
+        ],
+      },
+    ],
   },
   {
     name: "Industrial Safety Coat",
     slug: "industrial-safety-coat",
     categorySlug: "doctor-aprons",
     professionSlugs: ["industrial"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "regular-fit",
     shortDescription: "Heavy-duty poly-cotton industrial and laboratory protective coat.",
     basePrice: "780.00",
     status: PublishStatus.DRAFT,
-    variants: [{ sku: "AG-IND-COAT-L", title: "Midnight Navy / L", price: "780.00", stock: 0 }],
+    variants: [
+      {
+        sku: "AG-IND-COAT-L",
+        title: "Midnight Navy / L",
+        price: "780.00",
+        stock: 0,
+        attributeValues: [
+          { attributeSlug: "colour", valueSlug: "midnight-navy" },
+          { attributeSlug: "size", valueSlug: "l" },
+        ],
+      },
+    ],
   },
 ];
 
@@ -475,15 +719,18 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
   }
 
   // 6. Seed Reusable Attributes & Values
+  const attributeMap = new Map<string, string>();
+  const attributeValueMap = new Map<string, string>();
   for (const attr of ATTRIBUTES) {
     const attrRecord = await client.attribute.upsert({
       where: { slug: attr.slug },
       update: { name: attr.name, type: attr.type, sortOrder: attr.sortOrder },
       create: { name: attr.name, slug: attr.slug, type: attr.type, sortOrder: attr.sortOrder },
     });
+    attributeMap.set(attr.slug, attrRecord.id);
 
     for (const val of attr.values) {
-      await client.attributeValue.upsert({
+      const valRecord = await client.attributeValue.upsert({
         where: { attributeId_slug: { attributeId: attrRecord.id, slug: val.slug } },
         update: { value: val.value, hexCode: val.hexCode ?? null, sortOrder: val.sortOrder },
         create: {
@@ -494,6 +741,7 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
           sortOrder: val.sortOrder,
         },
       });
+      attributeValueMap.set(`${attr.slug}:${val.slug}`, valRecord.id);
     }
   }
 
@@ -541,6 +789,42 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
       });
     }
 
+    // Link product-level attributes & values (material, fitting, plus variant attributes)
+    const productAttrSlugs = new Set<string>(["material", "fitting"]);
+    const productAttrValKeys = new Set<string>([
+      `material:${prod.materialSlug}`,
+      `fitting:${prod.fittingSlug}`,
+    ]);
+
+    for (const v of prod.variants) {
+      for (const ref of v.attributeValues) {
+        productAttrSlugs.add(ref.attributeSlug);
+        productAttrValKeys.add(`${ref.attributeSlug}:${ref.valueSlug}`);
+      }
+    }
+
+    let attrSort = 1;
+    for (const attrSlug of productAttrSlugs) {
+      const attributeId = attributeMap.get(attrSlug);
+      if (!attributeId) continue;
+      await client.productAttribute.upsert({
+        where: { productId_attributeId: { productId: product.id, attributeId } },
+        update: { sortOrder: attrSort },
+        create: { productId: product.id, attributeId, sortOrder: attrSort },
+      });
+      attrSort += 1;
+    }
+
+    for (const valKey of productAttrValKeys) {
+      const attributeValueId = attributeValueMap.get(valKey);
+      if (!attributeValueId) continue;
+      await client.productAttributeValue.upsert({
+        where: { productId_attributeValueId: { productId: product.id, attributeValueId } },
+        update: {},
+        create: { productId: product.id, attributeValueId },
+      });
+    }
+
     for (const v of prod.variants) {
       const variant = await client.productVariant.upsert({
         where: { sku: v.sku },
@@ -553,15 +837,40 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
         },
       });
 
-      await client.inventory.upsert({
+      for (const ref of v.attributeValues) {
+        const attributeValueId = attributeValueMap.get(`${ref.attributeSlug}:${ref.valueSlug}`);
+        if (!attributeValueId) continue;
+        await client.variantAttributeValue.upsert({
+          where: { variantId_attributeValueId: { variantId: variant.id, attributeValueId } },
+          update: {},
+          create: { variantId: variant.id, attributeValueId },
+        });
+      }
+
+      const existingInventory = await client.inventory.findUnique({
         where: { variantId: variant.id },
-        update: {},
-        create: {
-          variantId: variant.id,
-          quantityOnHand: v.stock,
-          reservedQuantity: 0,
-        },
       });
+
+      if (!existingInventory) {
+        await client.inventory.create({
+          data: {
+            variantId: variant.id,
+            quantityOnHand: v.stock,
+            reservedQuantity: 0,
+          },
+        });
+
+        await client.stockMovement.create({
+          data: {
+            variantId: variant.id,
+            type: StockMovementType.INITIAL,
+            quantityDelta: v.stock,
+            referenceType: "SEED",
+            notes: "Initial seed stock",
+            createdById: ownerUser.id,
+          },
+        });
+      }
     }
   }
 
