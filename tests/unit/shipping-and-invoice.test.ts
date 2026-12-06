@@ -33,6 +33,7 @@ const {
       findFirst: vi.fn(),
       count: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
     },
     storeSetting: {
       findUnique: vi.fn(),
@@ -225,6 +226,7 @@ describe("Task 10: Shipping, Cron, GST PDF Invoices & Email Notifications", () =
         issuedAt: new Date("2026-05-10T10:01:00Z"),
         ...data,
       }));
+      mockPrisma.invoice.update.mockResolvedValue({ id: "inv_1" });
 
       const first = await getOrGenerateInvoicePdf("ord_123");
 

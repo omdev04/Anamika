@@ -513,38 +513,21 @@ export async function getOrGenerateInvoicePdf(orderId: string): Promise<InvoiceR
   const maxAttempts = 5;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const invoiceNumber = await getNextInvoiceNumber(issuedAt, attempt);
-    const snapshot = buildSnapshot(invoiceNumber);
-    const pdfBuffer = await renderInvoicePdfBuffer(snapshot);
 
-    const pdfPut = await storageAdapter.putObject(
-      `invoices/${invoiceNumber}.pdf`,
-      pdfBuffer,
-      "application/pdf"
-    );
-    await storageAdapter.putObject(
-      `invoices/${invoiceNumber}.json`,
-      Buffer.from(JSON.stringify(snapshot, null, 2), "utf8"),
-      "application/json"
-    );
-
+    let createdInvoice: { id: string; invoiceNumber: string };
     try {
-      await prisma.invoice.create({
+      createdInvoice = await prisma.invoice.create({
         data: {
           orderId: order.id,
           invoiceNumber,
-          pdfUrl: pdfPut.url,
+          pdfUrl: null,
           subtotal: order.subtotal,
           taxTotal: order.taxTotal,
           grandTotal: order.grandTotal,
           issuedAt,
         },
+        select: { id: true, invoiceNumber: true },
       });
-
-      return {
-        invoiceNumber,
-        pdfBuffer,
-        pdfUrl: pdfPut.url,
-      };
     } catch (err) {
       if (!isUniqueConstraintError(err)) {
         throw err;
@@ -569,20 +552,44 @@ export async function getOrGenerateInvoicePdf(orderId: string): Promise<InvoiceR
           existingForOrder.invoiceNumber,
           existingForOrder.pdfUrl
         );
-        const existingPdf = existingSnap
-          ? await renderInvoicePdfBuffer(existingSnap)
-          : pdfBuffer;
+        const fallbackSnap = existingSnap ?? buildSnapshot(existingForOrder.invoiceNumber);
+        const existingPdf = await renderInvoicePdfBuffer(fallbackSnap);
         return {
           invoiceNumber: existingForOrder.invoiceNumber,
           pdfBuffer: existingPdf,
-          pdfUrl: existingForOrder.pdfUrl ?? pdfPut.url,
+          pdfUrl:
+            existingForOrder.pdfUrl ??
+            `/uploads/invoices/${existingForOrder.invoiceNumber}.pdf`,
         };
       }
 
-      // Otherwise, clean up the colliding artifacts and retry with next sequence
-      await storageAdapter.deleteObject(`invoices/${invoiceNumber}.pdf`).catch(() => {});
-      await storageAdapter.deleteObject(`invoices/${invoiceNumber}.json`).catch(() => {});
+      continue;
     }
+
+    const snapshot = buildSnapshot(createdInvoice.invoiceNumber);
+    const pdfBuffer = await renderInvoicePdfBuffer(snapshot);
+
+    const pdfPut = await storageAdapter.putObject(
+      `invoices/${createdInvoice.invoiceNumber}.pdf`,
+      pdfBuffer,
+      "application/pdf"
+    );
+    await storageAdapter.putObject(
+      `invoices/${createdInvoice.invoiceNumber}.json`,
+      Buffer.from(JSON.stringify(snapshot, null, 2), "utf8"),
+      "application/json"
+    );
+
+    await prisma.invoice.update({
+      where: { id: createdInvoice.id },
+      data: { pdfUrl: pdfPut.url },
+    });
+
+    return {
+      invoiceNumber: createdInvoice.invoiceNumber,
+      pdfBuffer,
+      pdfUrl: pdfPut.url,
+    };
   }
 
   throw new Error("Failed to allocate a unique invoice number after retries");
