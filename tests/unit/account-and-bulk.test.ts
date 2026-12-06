@@ -100,6 +100,7 @@ import {
 } from "@/modules/orders/service";
 import { POST as bulkEnquiryPost } from "@/app/api/bulk-enquiries/route";
 import { POST as cancelOrderPost } from "@/app/api/orders/[orderNumber]/cancel/route";
+import { GET as invoiceOrderGet } from "@/app/api/orders/[orderNumber]/invoice/route";
 import { GET as trackOrderGet } from "@/app/api/orders/[orderNumber]/track/route";
 import { PATCH as profilePatch } from "@/app/api/account/profile/route";
 import {
@@ -631,6 +632,54 @@ describe("Customer Account, Guest Tracking, Order Cancellation, Bulk Enquiries &
         })
       );
       expect(wishRes.status).toBe(201);
+    });
+
+    it("POST /api/orders/[orderNumber]/cancel rejects unauthenticated/invalid-token requests before DB lookup and rate limits", async () => {
+      const unauthReq = new Request("http://localhost/api/orders/AG-NOAUTH/cancel", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.77",
+        },
+        body: JSON.stringify({ reason: "Cancel without auth" }),
+      });
+      const unauthRes = await cancelOrderPost(unauthReq, {
+        params: Promise.resolve({ orderNumber: "AG-NOAUTH" }),
+      });
+      expect(unauthRes.status).toBe(401);
+      expect(mockPrisma.order.findUnique).not.toHaveBeenCalled();
+
+      const badTokenReq = new Request("http://localhost/api/orders/AG-NOAUTH/cancel", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.77",
+        },
+        body: JSON.stringify({ reason: "Cancel bad token", accessToken: "bad.token" }),
+      });
+      const badTokenRes = await cancelOrderPost(badTokenReq, {
+        params: Promise.resolve({ orderNumber: "AG-NOAUTH" }),
+      });
+      expect(badTokenRes.status).toBe(403);
+      expect(mockPrisma.order.findUnique).not.toHaveBeenCalled();
+    });
+
+    it("GET /api/orders/[orderNumber]/invoice rejects CANCELLED orders with 409", async () => {
+      const token = signOrderAccessToken("AG-CANC-INV", "guest@example.com");
+      mockPrisma.order.findUnique.mockResolvedValueOnce({
+        id: "ord_canc_inv",
+        orderNumber: "AG-CANC-INV",
+        customerId: null,
+        orderStatus: OrderStatus.CANCELLED,
+      });
+
+      const req = new Request(
+        `http://localhost/api/orders/AG-CANC-INV/invoice?token=${encodeURIComponent(token)}`
+      );
+      const res = await invoiceOrderGet(req, {
+        params: Promise.resolve({ orderNumber: "AG-CANC-INV" }),
+      });
+      expect(res.status).toBe(409);
     });
   });
 });

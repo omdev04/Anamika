@@ -41,18 +41,18 @@ export function Footer({ branding }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href="/category/medical-aprons"
+                  href="/category/doctor-aprons"
                   className="inline-flex min-h-[44px] items-center hover:text-white"
                 >
-                  Medical Aprons
+                  Doctor Aprons
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/category/ot-scrubs"
+                  href="/category/scrubs-ot-dress"
                   className="inline-flex min-h-[44px] items-center hover:text-white"
                 >
-                  OT Scrubs
+                  Scrubs &amp; OT Dress
                 </Link>
               </li>
               <li>

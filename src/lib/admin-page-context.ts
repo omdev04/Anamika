@@ -26,7 +26,7 @@ export async function getAdminPageContext(
     return {
       user: null,
       dbOffline: true,
-      authorized: true,
+      authorized: false,
       branding,
     };
   }
@@ -44,7 +44,7 @@ export async function getAdminPageContext(
     return {
       user: null,
       dbOffline: true,
-      authorized: true,
+      authorized: false,
       branding,
     };
   }

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockPrisma, mockRevalidatePath, mockPutObject } = vi.hoisted(() => ({
+const { mockPrisma, mockRevalidatePath, mockPutObject, mockRazorpayRefund } = vi.hoisted(() => ({
   mockPrisma: {
     session: {
       findUnique: vi.fn(),
@@ -36,6 +36,24 @@ const { mockPrisma, mockRevalidatePath, mockPutObject } = vi.hoisted(() => ({
     },
     payment: {
       findUnique: vi.fn(),
+      update: vi.fn(),
+    },
+    refund: {
+      create: vi.fn(),
+      update: vi.fn(),
+    },
+    order: {
+      update: vi.fn(),
+    },
+    user: {
+      update: vi.fn(),
+    },
+    userRole: {
+      deleteMany: vi.fn(),
+      create: vi.fn(),
+    },
+    role: {
+      findUnique: vi.fn(),
     },
     review: {
       update: vi.fn(),
@@ -47,6 +65,7 @@ const { mockPrisma, mockRevalidatePath, mockPutObject } = vi.hoisted(() => ({
   },
   mockRevalidatePath: vi.fn(),
   mockPutObject: vi.fn(),
+  mockRazorpayRefund: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -64,8 +83,17 @@ vi.mock("@/lib/storage", () => ({
   },
 }));
 
+vi.mock("razorpay", () => ({
+  default: vi.fn().mockImplementation(() => ({
+    payments: {
+      refund: mockRazorpayRefund,
+    },
+  })),
+}));
+
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { ROLE_PERMISSIONS, type RoleCode } from "@/modules/auth/rbac";
+import * as sessionModule from "@/modules/auth/session";
 import { SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { DEFAULT_THEME_TOKENS } from "@/modules/branding/tokens";
@@ -81,6 +109,8 @@ import { POST as brandingUploadPost } from "@/app/api/admin/branding/upload/rout
 import { POST as paymentsPost } from "@/app/api/admin/payments/route";
 import { PATCH as reviewsPatch } from "@/app/api/admin/reviews/route";
 import { POST as shippingPost } from "@/app/api/admin/shipping/route";
+import { PATCH as usersPatch } from "@/app/api/admin/users/route";
+import { getAdminPageContext } from "@/lib/admin-page-context";
 
 function sha256Hex(raw: string): string {
   return crypto.createHash("sha256").update(raw).digest("hex");
@@ -626,5 +656,145 @@ describe("Payment Refund Status Guard & Prisma Error Mapping", () => {
       })
     );
     expect(fkRes.status).toBe(400);
+  });
+
+  it("getAdminPageContext fails closed (authorized: false) when DB is offline or session check throws", async () => {
+    const origDb = process.env.DATABASE_URL;
+    delete process.env.DATABASE_URL;
+    const offlineCtx = await getAdminPageContext("/admin/appearance", "branding:read");
+    expect(offlineCtx.dbOffline).toBe(true);
+    expect(offlineCtx.authorized).toBe(false);
+
+    process.env.DATABASE_URL = "mysql://root:pass@localhost:3306/anamika_test";
+    const sessionSpy = vi
+      .spyOn(sessionModule, "getSessionUser")
+      .mockRejectedValueOnce(new Error("DB connection lost"));
+    const catchCtx = await getAdminPageContext("/admin", "dashboard:read");
+    expect(catchCtx.dbOffline).toBe(true);
+    expect(catchCtx.authorized).toBe(false);
+    sessionSpy.mockRestore();
+    process.env.DATABASE_URL = origDb;
+  });
+
+  it("computes alreadyRefunded inside $transaction, invokes Razorpay refund API when configured, and clears archivedAt on ACTIVE user", async () => {
+    const ownerToken = mockAuthenticatedUser("OWNER", "user_owner_1");
+    process.env.APP_ENCRYPTION_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    mockPrisma.payment.findUnique
+      .mockResolvedValueOnce({
+        id: "pay_rzp_1",
+        orderId: "ord_1",
+        provider: "RAZORPAY",
+        providerPaymentId: "pay_rzp_live_123",
+        status: "PAID",
+      })
+      .mockResolvedValueOnce({
+        id: "pay_rzp_1",
+        orderId: "ord_1",
+        provider: "RAZORPAY",
+        providerPaymentId: "pay_rzp_live_123",
+        amount: 1000,
+        status: "PAID",
+        refunds: [{ id: "ref_prev", amount: 400, status: "PROCESSED" }],
+      });
+
+    mockPrisma.integrationCredential.findUnique.mockResolvedValueOnce({
+      provider: "RAZORPAY",
+      isActive: true,
+      encryptedPayload: encryptSecret(
+        JSON.stringify({
+          keyId: "rzp_test_123",
+          keySecret: "rzp_secret_123",
+          webhookSecret: "whsec_123",
+        })
+      ),
+    });
+
+    mockPrisma.$transaction
+      .mockImplementationOnce(async (cb: (tx: typeof mockPrisma) => Promise<unknown>) => cb(mockPrisma))
+      .mockImplementationOnce(async (cb: (tx: typeof mockPrisma) => Promise<unknown>) => cb(mockPrisma));
+
+    mockPrisma.payment.update.mockResolvedValue({});
+    mockPrisma.refund.create.mockResolvedValueOnce({
+      id: "ref_new",
+      paymentId: "pay_rzp_1",
+      amount: 600,
+      status: "PENDING",
+    });
+    mockRazorpayRefund.mockResolvedValueOnce({ id: "rfnd_rzp_999" });
+    mockPrisma.refund.update.mockResolvedValueOnce({
+      id: "ref_new",
+      paymentId: "pay_rzp_1",
+      providerRefundId: "rfnd_rzp_999",
+      amount: 600,
+      status: "PROCESSED",
+    });
+    mockPrisma.order.update.mockResolvedValueOnce({});
+    mockPrisma.auditLog.create.mockResolvedValueOnce({ id: "aud_ref" });
+
+    const refundRes = await paymentsPost(
+      new Request("http://localhost:3000/api/admin/payments", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${SESSION_COOKIE_NAME}=${ownerToken}`,
+        },
+        body: JSON.stringify({
+          paymentId: "pay_rzp_1",
+          amount: 600,
+          reason: "Order cancelled before dispatch",
+        }),
+      })
+    );
+
+    expect(refundRes.status).toBe(201);
+    expect(mockRazorpayRefund).toHaveBeenCalledWith("pay_rzp_live_123", {
+      amount: 60000,
+      notes: {
+        reason: "Order cancelled before dispatch",
+        refundId: "ref_new",
+      },
+    });
+    expect(mockPrisma.refund.update).toHaveBeenCalledWith({
+      where: { id: "ref_new" },
+      data: {
+        status: "PROCESSED",
+        providerRefundId: "rfnd_rzp_999",
+      },
+    });
+
+    // PATCH /api/admin/users clears archivedAt when setting status ACTIVE
+    mockAuthenticatedUser("OWNER", "user_owner_1");
+    mockPrisma.$transaction.mockImplementationOnce(async (cb: (tx: typeof mockPrisma) => Promise<unknown>) =>
+      cb(mockPrisma)
+    );
+    mockPrisma.user.update.mockResolvedValueOnce({
+      id: "user_staff_2",
+      email: "staff2@anamikagarments.in",
+      name: "Staff Two",
+      status: "ACTIVE",
+      archivedAt: null,
+    });
+    mockPrisma.auditLog.create.mockResolvedValueOnce({ id: "aud_user" });
+
+    const reactivateRes = await usersPatch(
+      new Request("http://localhost:3000/api/admin/users", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${SESSION_COOKIE_NAME}=${ownerToken}`,
+        },
+        body: JSON.stringify({ id: "user_staff_2", status: "ACTIVE" }),
+      })
+    );
+    expect(reactivateRes.status).toBe(200);
+    expect(mockPrisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: "ACTIVE",
+          archivedAt: null,
+        }),
+      })
+    );
   });
 });

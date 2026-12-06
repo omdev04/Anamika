@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser } from "@/modules/auth/session";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp, getSessionUser } from "@/modules/auth/session";
+import { verifyOrderAccessToken } from "@/modules/checkout/service";
 import {
   OrderAccessDeniedError,
   OrderCancellationError,
@@ -10,6 +12,9 @@ import {
   OrderNotFoundError,
   OrderStateTransitionError,
 } from "@/modules/orders/state-machine";
+
+const CANCEL_RATE_LIMIT = 20;
+const CANCEL_WINDOW_MS = 15 * 60 * 1000;
 
 const cancelSchema = z.object({
   reason: z
@@ -24,6 +29,20 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ orderNumber: string }> }
 ): Promise<NextResponse> {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(
+    `orders:cancel:${ip}`,
+    CANCEL_RATE_LIMIT,
+    CANCEL_WINDOW_MS
+  );
+  if (!rl.allowed) {
+    const retryAfterSec = Math.max(1, Math.ceil((rl.resetAt - Date.now()) / 1000));
+    return NextResponse.json(
+      { error: "Too many cancellation attempts. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(retryAfterSec) } }
+    );
+  }
+
   const { orderNumber } = await context.params;
 
   let body: unknown;
@@ -54,6 +73,23 @@ export async function POST(
   const sessionUser = await getSessionUser(req).catch(() => null);
   const customerId =
     sessionUser?.type === "CUSTOMER" ? sessionUser.id : undefined;
+
+  if (!customerId && !accessToken) {
+    return NextResponse.json(
+      { error: "Authentication or valid order token is required" },
+      { status: 401 }
+    );
+  }
+
+  if (!customerId && accessToken) {
+    const tokenCheck = verifyOrderAccessToken(orderNumber, accessToken);
+    if (!tokenCheck.valid) {
+      return NextResponse.json(
+        { error: "Invalid or tampered order access token" },
+        { status: 403 }
+      );
+    }
+  }
 
   try {
     const updatedOrder = await requestOrderCancellation(

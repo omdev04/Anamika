@@ -378,6 +378,17 @@ function sanitizeSvgTagAttributes(tagName: string, attrText: string, selfClosing
       continue;
     }
 
+    if (
+      lowerTagName === "use" &&
+      (lowerName === "href" || lowerName === "xlink:href")
+    ) {
+      const normalizedUseHref = decodeXmlEntities(attr.value)
+        .replace(/[\u0000-\u0020\u007f]+/g, "");
+      if (!normalizedUseHref.startsWith("#")) {
+        continue;
+      }
+    }
+
     if (lowerName === "style" && hasDangerousCss(attr.value)) {
       continue;
     }

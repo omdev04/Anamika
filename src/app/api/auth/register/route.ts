@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { hashPassword } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
@@ -81,20 +82,37 @@ export async function POST(req: Request): Promise<NextResponse> {
   }
 
   const passwordHash = await hashPassword(password);
-  const customer = await prisma.customer.create({
-    data: {
-      name,
-      email,
-      phone: phone ? phone : null,
-      passwordHash,
-    },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      phone: true,
-    },
-  });
+  let customer: { id: string; email: string; name: string; phone: string | null };
+  try {
+    customer = await prisma.customer.create({
+      data: {
+        name,
+        email,
+        phone: phone ? phone : null,
+        passwordHash,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+      },
+    });
+  } catch (error) {
+    const isUnique =
+      (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") ||
+      (typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        (error as { code?: unknown }).code === "P2002");
+    if (isUnique) {
+      return NextResponse.json(
+        { error: "An account with this email already exists" },
+        { status: 409 }
+      );
+    }
+    throw error;
+  }
 
   const { rawToken, expiresAt } = await createSession(
     { customerId: customer.id },

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { PaymentMethod, PaymentStatus } from "@prisma/client";
 import { z } from "zod";
-import { getSessionUser } from "@/modules/auth/session";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp, getSessionUser } from "@/modules/auth/session";
 import {
   CartNotFoundError,
   CartValidationError,
@@ -12,12 +13,18 @@ import {
 import {
   CheckoutConflictError,
   CheckoutValidationError,
+  clearCartAfterCheckout,
   placeOrder,
 } from "@/modules/checkout/service";
+import { sendOrderEmail } from "@/modules/notifications/email";
 import {
   RazorpayConfigError,
   createRazorpayOrder,
 } from "@/modules/payments/razorpay";
+
+const CHECKOUT_RATE_LIMIT = 20;
+const CHECKOUT_WINDOW_MS = 15 * 60 * 1000;
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
 function extractCookie(req: Request, name: string): string | undefined {
   const header = req.headers.get("cookie");
@@ -49,6 +56,15 @@ const addressSchema = z.object({
   stateCode: z.string().trim().optional(),
   pincode: z.string().trim().regex(/^\d{6}$/, "Valid 6-digit pincode is required"),
   country: z.string().trim().optional(),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(32)
+    .optional()
+    .refine((val) => !val || GSTIN_REGEX.test(val), {
+      message: "Please enter a valid 15-character GSTIN",
+    }),
 });
 
 const checkoutSchema = z.object({
@@ -57,6 +73,15 @@ const checkoutSchema = z.object({
   policyAccepted: z.boolean(),
   guestEmail: z.string().trim().email().optional(),
   guestPhone: z.string().trim().optional(),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(32)
+    .optional()
+    .refine((val) => !val || GSTIN_REGEX.test(val), {
+      message: "Please enter a valid 15-character GSTIN",
+    }),
   couponCode: z.string().trim().max(64).optional(),
   customerNotes: z.string().trim().max(500).optional(),
   shippingAddress: addressSchema,
@@ -64,6 +89,23 @@ const checkoutSchema = z.object({
 });
 
 export async function POST(req: Request): Promise<NextResponse> {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(
+    `checkout:${ip}`,
+    CHECKOUT_RATE_LIMIT,
+    CHECKOUT_WINDOW_MS
+  );
+  if (!rl.allowed) {
+    const retryAfterSec = Math.max(1, Math.ceil((rl.resetAt - Date.now()) / 1000));
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Please try again shortly." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(retryAfterSec) },
+      }
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -95,6 +137,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       customerId,
       guestEmail: data.guestEmail ?? sessionUser?.email,
       guestPhone: data.guestPhone ?? sessionUser?.phone ?? data.shippingAddress.phone,
+      gstin: data.gstin,
       couponCode: data.couponCode,
       customerNotes: data.customerNotes,
       shippingAddress: data.shippingAddress,
@@ -117,6 +160,22 @@ export async function POST(req: Request): Promise<NextResponse> {
         orderNumber: result.order.orderNumber,
         grandTotal: Number(result.order.grandTotal),
       });
+      await clearCartAfterCheckout(cart.id).catch(() => undefined);
+    }
+
+    if (!result.deduplicated && result.order.paymentMethod === PaymentMethod.COD) {
+      const recipientEmail = result.order.guestEmail || sessionUser?.email || "";
+      if (recipientEmail) {
+        void sendOrderEmail("ORDER_CONFIRMED", {
+          to: recipientEmail,
+          orderNumber: result.order.orderNumber,
+          grandTotal: Number(result.order.grandTotal).toFixed(2),
+        }).catch(() => undefined);
+      }
+      void sendOrderEmail("ADMIN_NEW_ORDER", {
+        orderNumber: result.order.orderNumber,
+        grandTotal: Number(result.order.grandTotal).toFixed(2),
+      }).catch(() => undefined);
     }
 
     return NextResponse.json(

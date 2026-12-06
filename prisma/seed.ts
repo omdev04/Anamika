@@ -8,6 +8,7 @@ import {
   StockMovementType,
 } from "@prisma/client";
 import { DEFAULT_THEME_TOKENS } from "../src/modules/branding/tokens";
+import { DEFAULT_NAMEPLATE_CONFIG } from "../src/modules/catalogue/nameplate-core";
 
 const ROLES = [
   { code: "OWNER", name: "Owner", description: "Full system access including billing, RBAC, and branding", isSystem: true },
@@ -155,19 +156,7 @@ const ATTRIBUTES: Array<{
   },
 ];
 
-export const NAMEPLATE_CATEGORY_MAPPINGS = [
-  { key: "DOCTOR", label: "Doctor", backgroundHex: "#FFFFFF", textHex: "#0B1F3A" },
-  { key: "SURGEON", label: "Surgeon", backgroundHex: "#0F766E", textHex: "#FFFFFF" },
-  { key: "RESIDENT_DOCTOR", label: "Resident Doctor", backgroundHex: "#E6F4F1", textHex: "#0B1F3A" },
-  { key: "NURSING_SUPERINTENDENT", label: "Nursing Superintendent", backgroundHex: "#0B1F3A", textHex: "#FFFFFF" },
-  { key: "STAFF_NURSE", label: "Staff Nurse", backgroundHex: "#C19A6B", textHex: "#FFFFFF" },
-  { key: "OT_TECHNICIAN", label: "OT Technician", backgroundHex: "#006A4E", textHex: "#FFFFFF" },
-  { key: "LAB_TECHNICIAN", label: "Lab Technician", backgroundHex: "#4169E1", textHex: "#FFFFFF" },
-  { key: "PHARMACIST", label: "Pharmacist", backgroundHex: "#800000", textHex: "#FFFFFF" },
-  { key: "DENTAL_SURGEON", label: "Dental Surgeon", backgroundHex: "#87CEEB", textHex: "#0B1F3A" },
-  { key: "MEDICAL_STUDENT", label: "Medical Student", backgroundHex: "#6B7280", textHex: "#FFFFFF" },
-  { key: "ADMIN_STAFF", label: "Admin / Reception", backgroundHex: "#111827", textHex: "#FFFFFF" },
-] as const;
+export const NAMEPLATE_CATEGORY_MAPPINGS = DEFAULT_NAMEPLATE_CONFIG.categories;
 
 interface VariantAttrRef {
   attributeSlug: string;
@@ -879,10 +868,7 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
     {
       key: "nameplate_config",
       description: "11 Name Plate category-colour mappings and surcharges",
-      valueJson: JSON.stringify({
-        mappings: NAMEPLATE_CATEGORY_MAPPINGS,
-        surcharges: { magnetic: 50, glass: 100 },
-      }),
+      valueJson: JSON.stringify(DEFAULT_NAMEPLATE_CONFIG),
     },
     {
       key: "gst_config",

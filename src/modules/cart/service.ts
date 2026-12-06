@@ -64,24 +64,55 @@ const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
 };
 
 const STATE_NAME_TO_CODE: Record<string, string> = {
-  maharashtra: "MH",
-  delhi: "DL",
-  "new delhi": "DL",
+  // 28 Indian States
+  "andhra pradesh": "AP",
+  "arunachal pradesh": "AR",
+  assam: "AS",
+  bihar: "BR",
+  chhattisgarh: "CG",
+  chattisgarh: "CG",
+  goa: "GA",
+  gujarat: "GJ",
+  haryana: "HR",
+  "himachal pradesh": "HP",
+  jharkhand: "JH",
   karnataka: "KA",
+  kerala: "KL",
+  "madhya pradesh": "MP",
+  maharashtra: "MH",
+  manipur: "MN",
+  meghalaya: "ML",
+  mizoram: "MZ",
+  nagaland: "NL",
+  odisha: "OD",
+  orissa: "OD",
+  punjab: "PB",
+  rajasthan: "RJ",
+  sikkim: "SK",
   "tamil nadu": "TN",
   telangana: "TG",
-  gujarat: "GJ",
-  rajasthan: "RJ",
+  tripura: "TR",
   "uttar pradesh": "UP",
+  uttarakhand: "UK",
+  uttaranchal: "UK",
   "west bengal": "WB",
-  kerala: "KL",
-  punjab: "PB",
-  haryana: "HR",
-  "madhya pradesh": "MP",
-  bihar: "BR",
-  odisha: "OD",
-  assam: "AS",
-  goa: "GA",
+  // 8 Union Territories
+  "andaman and nicobar islands": "AN",
+  "andaman & nicobar islands": "AN",
+  chandigarh: "CH",
+  "dadra and nagar haveli and daman and diu": "DN",
+  "dadra & nagar haveli and daman & diu": "DN",
+  "dadra and nagar haveli": "DN",
+  "daman and diu": "DN",
+  delhi: "DL",
+  "new delhi": "DL",
+  "nct of delhi": "DL",
+  "jammu and kashmir": "JK",
+  "jammu & kashmir": "JK",
+  ladakh: "LA",
+  lakshadweep: "LD",
+  puducherry: "PY",
+  pondicherry: "PY",
 };
 
 export function normalizeStateCode(stateOrCode?: string | null): string {
@@ -541,6 +572,7 @@ export async function recalculateCart(
                   isCustomisable: true,
                   codAllowed: true,
                   status: true,
+                  archivedAt: true,
                 },
               },
               inventory: {
@@ -575,6 +607,18 @@ export async function recalculateCart(
   const calculatedItems: CalculatedCartItem[] = [];
 
   for (const item of cart.items) {
+    if (
+      !item.variant ||
+      item.variant.isActive === false ||
+      item.variant.archivedAt != null ||
+      item.variant.product.status !== PublishStatus.PUBLISHED ||
+      item.variant.product.archivedAt != null
+    ) {
+      throw new CartValidationError(
+        `Product "${item.variant?.product?.name ?? "item"}" (${item.variant?.title ?? ""}) is no longer available`
+      );
+    }
+
     const parsedCustomisation = parseCustomisationJson(item.customisationJson);
     const isNamePlate = parsedCustomisation?.kind === "NAME_PLATE";
     const isCustomised = parsedCustomisation !== null;
@@ -652,6 +696,19 @@ export async function recalculateCart(
       const belowMin =
         coupon.minOrderAmount !== null && subtotal < Number(coupon.minOrderAmount);
 
+      let perUserExceeded = false;
+      if (cart.customerId && coupon.perUserLimit > 0) {
+        const userRedemptions = await db.couponRedemption.count({
+          where: {
+            couponId: coupon.id,
+            customerId: cart.customerId,
+          },
+        });
+        if (userRedemptions >= coupon.perUserLimit) {
+          perUserExceeded = true;
+        }
+      }
+
       if (notStarted || expired) {
         if (explicitCouponRequest) {
           throw new CartValidationError("This coupon has expired or is not active yet");
@@ -659,6 +716,12 @@ export async function recalculateCart(
       } else if (exhausted) {
         if (explicitCouponRequest) {
           throw new CartValidationError("This coupon has reached its usage limit");
+        }
+      } else if (perUserExceeded) {
+        if (explicitCouponRequest) {
+          throw new CartValidationError(
+            "You have reached the per-customer usage limit for this coupon"
+          );
         }
       } else if (belowMin) {
         if (explicitCouponRequest) {

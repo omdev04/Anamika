@@ -109,7 +109,7 @@ export function AdminShell({
   branding,
   user,
   dbOffline = false,
-  authorized = true,
+  authorized = false,
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
@@ -335,17 +335,18 @@ export function AdminShell({
           {!authorized ? (
             <div className="mx-auto max-w-lg rounded-2xl border border-brand-border bg-white p-6 text-center shadow-xs">
               <h2 className="font-heading text-lg font-bold text-brand-primary">
-                Access Restricted (403)
+                {dbOffline ? "Authentication Unavailable (503)" : "Access Restricted (403)"}
               </h2>
               <p className="mt-2 text-sm text-brand-muted">
-                Your current role does not have permission to view this admin module. Contact the
-                store owner if you need elevated access.
+                {dbOffline
+                  ? "The database is offline, so staff authentication cannot be verified. Sign in once database connectivity is restored."
+                  : "Your current role does not have permission to view this admin module. Contact the store owner if you need elevated access."}
               </p>
               <Link
-                href="/admin"
+                href={dbOffline ? "/admin/login" : "/admin"}
                 className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-primary-button px-5 text-xs font-semibold text-brand-button-text"
               >
-                Back to Dashboard
+                {dbOffline ? "Go to Staff Sign In" : "Back to Dashboard"}
               </Link>
             </div>
           ) : (

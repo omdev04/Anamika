@@ -180,9 +180,14 @@ export async function PATCH(req: Request): Promise<NextResponse> {
       const u = await tx.user.update({
         where: { id },
         data: {
-          ...(status !== undefined ? { status } : {}),
+          ...(status !== undefined
+            ? {
+                status,
+                ...(status === UserStatus.ACTIVE ? { archivedAt: null } : {}),
+              }
+            : {}),
         },
-        select: { id: true, email: true, name: true, status: true },
+        select: { id: true, email: true, name: true, status: true, archivedAt: true },
       });
 
       if (roleCode) {

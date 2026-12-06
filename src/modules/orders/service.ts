@@ -1,6 +1,7 @@
 import { OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { verifyOrderAccessToken } from "@/modules/checkout/service";
+import { sendOrderEmail } from "@/modules/notifications/email";
 import { OrderNotFoundError, transitionOrderStatus } from "./state-machine";
 
 export class OrderAccessDeniedError extends Error {
@@ -234,9 +235,27 @@ export async function requestOrderCancellation(
     );
   }
 
+  const hasCustomerAuth = Boolean(identity.customerId);
+  const cleanAccessToken = identity.accessToken?.trim() || "";
+  const hasTokenAuth = Boolean(cleanAccessToken);
+  if (!hasCustomerAuth && !hasTokenAuth) {
+    throw new OrderAccessDeniedError("Authentication or valid order token is required", 401);
+  }
+
+  let tokenVerified = false;
+  if (hasTokenAuth) {
+    const tokenCheck = verifyOrderAccessToken(cleanOrderNumber, cleanAccessToken);
+    if (tokenCheck.valid) {
+      tokenVerified = true;
+    } else if (!hasCustomerAuth) {
+      throw new OrderAccessDeniedError("Invalid or tampered order access token", 403);
+    }
+  }
+
   const order = await prisma.order.findUnique({
     where: { orderNumber: cleanOrderNumber },
     include: {
+      customer: { select: { email: true } },
       items: {
         include: {
           customisation: true,
@@ -249,23 +268,7 @@ export async function requestOrderCancellation(
     throw new OrderNotFoundError(`Order ${cleanOrderNumber} not found`);
   }
 
-  const hasCustomerAuth = Boolean(identity.customerId);
-  const hasTokenAuth = Boolean(identity.accessToken?.trim());
-  if (!hasCustomerAuth && !hasTokenAuth) {
-    throw new OrderAccessDeniedError("Authentication or valid order token is required", 401);
-  }
-
-  let authorized = false;
-  if (hasTokenAuth) {
-    const tokenCheck = verifyOrderAccessToken(
-      order.orderNumber,
-      identity.accessToken!.trim()
-    );
-    if (tokenCheck.valid) {
-      authorized = true;
-    }
-  }
-
+  let authorized = tokenVerified;
   if (!authorized && hasCustomerAuth) {
     if (order.customerId && order.customerId === identity.customerId) {
       authorized = true;
@@ -290,7 +293,18 @@ export async function requestOrderCancellation(
     ? `customer:${identity.customerId}`
     : "guest";
 
-  return transitionOrderStatus(order.id, OrderStatus.CANCELLATION_REQUESTED, {
+  const updated = await transitionOrderStatus(order.id, OrderStatus.CANCELLATION_REQUESTED, {
     note: `Customer cancellation requested (${actorTag}): ${cleanReason.slice(0, 400)}`,
   });
+
+  const recipientEmail = order.guestEmail || order.customer?.email || "";
+  if (recipientEmail) {
+    void sendOrderEmail("ORDER_CANCELLATION_REQUESTED", {
+      to: recipientEmail,
+      orderNumber: order.orderNumber,
+      reason: cleanReason,
+    }).catch(() => undefined);
+  }
+
+  return updated;
 }

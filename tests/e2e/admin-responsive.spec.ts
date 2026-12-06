@@ -43,12 +43,13 @@ test.describe("Admin dashboard responsiveness", () => {
     await expect(drawer).toBeHidden();
   });
 
-  test("/admin/appearance renders 12 colour token inputs and live preview without overflow", async ({
+  test("/admin/appearance fails closed when DB is offline without exposing editor or overflow", async ({
     page,
   }) => {
     await page.goto("/admin/appearance", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: /appearance/i })).toBeVisible();
-    await expect(page.getByTestId("appearance-live-preview")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /authentication unavailable/i })).toBeVisible();
+    await expect(page.getByTestId("appearance-live-preview")).toHaveCount(0);
 
     const overflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,

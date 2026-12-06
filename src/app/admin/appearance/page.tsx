@@ -2,11 +2,17 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { AppearanceEditor } from "@/components/admin/AppearanceEditor";
 import { getAdminPageContext } from "@/lib/admin-page-context";
 import { hasPermission } from "@/modules/auth/rbac";
-import { getAdminBrandingWorkspace } from "@/modules/branding/admin-service";
+import {
+  createDefaultBrandingWorkspace,
+  getAdminBrandingWorkspace,
+} from "@/modules/branding/admin-service";
 
 export default async function AdminAppearancePage() {
   const ctx = await getAdminPageContext("/admin/appearance", "branding:read");
-  const workspace = await getAdminBrandingWorkspace();
+  let workspace = createDefaultBrandingWorkspace();
+  if (!ctx.dbOffline && ctx.authorized) {
+    workspace = await getAdminBrandingWorkspace();
+  }
   const canWrite = ctx.user ? hasPermission(ctx.user, "branding:write") : false;
 
   return (

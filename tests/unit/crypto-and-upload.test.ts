@@ -339,6 +339,28 @@ describe("validateAndSanitizeUpload", () => {
       expect(cleaned).not.toMatch(/6a\s*avascript/i);
       expect(cleaned).toContain("url(#safeGrad)");
     }
+
+    // 5. External <use> href / xlink:href stripped; local #fragment preserved
+    const useSvg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <defs><circle id="localIcon" cx="5" cy="5" r="4" /></defs>
+      <use href="https://evil.example/sprite.svg#icon" />
+      <use xlink:href="//evil.example/sprite.svg#icon" />
+      <use href="http://127.0.0.1/internal.svg#secret" />
+      <use href="#localIcon" />
+    </svg>`;
+    const useRes = validateAndSanitizeUpload({
+      buffer: Buffer.from(useSvg, "utf8"),
+      mimeType: "image/svg+xml",
+      fileName: "use.svg",
+      kind: "logo",
+    });
+    expect(useRes.ok).toBe(true);
+    if (useRes.ok) {
+      const cleaned = useRes.buffer.toString("utf8");
+      expect(cleaned).not.toMatch(/evil\.example/i);
+      expect(cleaned).not.toMatch(/127\.0\.0\.1/i);
+      expect(cleaned).toContain('href="#localIcon"');
+    }
   });
 
   it("rejects .exe files and spoofed PNG magic bytes", () => {

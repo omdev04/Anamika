@@ -40,6 +40,7 @@ const { mockPrisma, mockRazorpayPaymentsFetch, mockRazorpayOrdersCreate } = vi.h
     },
     inventory: {
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     stockMovement: {
       create: vi.fn(),
@@ -585,5 +586,88 @@ describe("Razorpay Payments & Idempotent Webhooks", () => {
     expect(mockPrisma.paymentWebhookEvent.create).not.toHaveBeenCalled();
     expect(mockPrisma.order.update).not.toHaveBeenCalled();
     expect(mockPrisma.payment.update).not.toHaveBeenCalled();
+  });
+
+  it("still atomically deducts quantityOnHand when payment.captured arrives after reservation EXPIRED", async () => {
+    const rawBody = JSON.stringify({
+      id: "evt_cap_exp_1",
+      event: "payment.captured",
+      payload: {
+        payment: {
+          entity: {
+            id: "pay_rzp_exp_1",
+            order_id: "order_rzp_exp_1",
+            amount: 150000,
+            currency: "INR",
+            status: "captured",
+            notes: {
+              orderId: "ord_exp_1",
+            },
+          },
+        },
+      },
+    });
+
+    mockPrisma.paymentWebhookEvent.findUnique.mockResolvedValue(null);
+    mockPrisma.payment.findFirst.mockResolvedValue({
+      id: "pmt_exp_1",
+      orderId: "ord_exp_1",
+      providerOrderId: "order_rzp_exp_1",
+      status: PaymentStatus.PENDING,
+    });
+    mockPrisma.order.findUnique.mockResolvedValue({
+      id: "ord_exp_1",
+      orderNumber: "AG-EXP-1",
+      orderStatus: OrderStatus.PENDING_PAYMENT,
+      paymentStatus: PaymentStatus.PENDING,
+      grandTotal: "1500.00",
+      guestEmail: "buyer@example.com",
+      customer: null,
+    });
+    mockPrisma.inventoryReservation.findMany.mockResolvedValue([
+      {
+        id: "res_exp_1",
+        variantId: "var_exp_1",
+        orderId: "ord_exp_1",
+        quantity: 2,
+        status: ReservationStatus.EXPIRED,
+      },
+    ]);
+    mockPrisma.inventoryReservation.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.inventory.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.order.update.mockResolvedValue({
+      id: "ord_exp_1",
+      orderStatus: OrderStatus.CONFIRMED,
+      paymentStatus: PaymentStatus.PAID,
+    });
+
+    const req = new Request("http://localhost/api/webhooks/razorpay", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-razorpay-signature": signWebhookBody(rawBody),
+      },
+      body: rawBody,
+    });
+
+    const res = await webhookPost(req);
+    expect(res.status).toBe(200);
+    expect(mockPrisma.inventoryReservation.updateMany).toHaveBeenCalledWith({
+      where: { id: "res_exp_1", status: ReservationStatus.EXPIRED },
+      data: { status: ReservationStatus.COMMITTED },
+    });
+    expect(mockPrisma.inventory.updateMany).toHaveBeenCalledWith({
+      where: { variantId: "var_exp_1", quantityOnHand: { gte: 2 } },
+      data: { quantityOnHand: { decrement: 2 } },
+    });
+    expect(mockPrisma.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          variantId: "var_exp_1",
+          type: StockMovementType.SALE,
+          quantityDelta: -2,
+        }),
+      })
+    );
   });
 });

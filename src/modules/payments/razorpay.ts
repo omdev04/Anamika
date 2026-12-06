@@ -10,6 +10,7 @@ import {
 import { decryptSecret } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { verifyOrderAccessToken } from "@/modules/checkout/service";
+import { sendOrderEmail } from "@/modules/notifications/email";
 import { isValidOrderTransition } from "@/modules/orders/state-machine";
 
 export class RazorpayConfigError extends Error {
@@ -293,35 +294,71 @@ async function commitCapturedPaymentWithTx(
   const reservations = await tx.inventoryReservation.findMany({
     where: {
       orderId: params.orderId,
-      status: ReservationStatus.ACTIVE,
+      status: { in: [ReservationStatus.ACTIVE, ReservationStatus.EXPIRED] },
     },
   });
 
   for (const res of reservations) {
-    const claimed = await tx.inventoryReservation.updateMany({
-      where: { id: res.id, status: ReservationStatus.ACTIVE },
-      data: { status: ReservationStatus.COMMITTED },
-    });
-
-    if (claimed.count > 0) {
-      await tx.inventory.update({
-        where: { variantId: res.variantId },
-        data: {
-          quantityOnHand: { decrement: res.quantity },
-          reservedQuantity: { decrement: res.quantity },
-        },
+    if (res.status === ReservationStatus.ACTIVE) {
+      const claimed = await tx.inventoryReservation.updateMany({
+        where: { id: res.id, status: ReservationStatus.ACTIVE },
+        data: { status: ReservationStatus.COMMITTED },
       });
 
-      await tx.stockMovement.create({
-        data: {
-          variantId: res.variantId,
-          type: StockMovementType.SALE,
-          quantityDelta: -res.quantity,
-          referenceType: "ORDER",
-          referenceId: params.orderId,
-          notes: params.note,
-        },
+      if (claimed.count > 0) {
+        await tx.inventory.update({
+          where: { variantId: res.variantId },
+          data: {
+            quantityOnHand: { decrement: res.quantity },
+            reservedQuantity: { decrement: res.quantity },
+          },
+        });
+
+        await tx.stockMovement.create({
+          data: {
+            variantId: res.variantId,
+            type: StockMovementType.SALE,
+            quantityDelta: -res.quantity,
+            referenceType: "ORDER",
+            referenceId: params.orderId,
+            notes: params.note,
+          },
+        });
+      }
+    } else if (res.status === ReservationStatus.EXPIRED) {
+      const claimed = await tx.inventoryReservation.updateMany({
+        where: { id: res.id, status: ReservationStatus.EXPIRED },
+        data: { status: ReservationStatus.COMMITTED },
       });
+
+      if (claimed.count > 0) {
+        const deducted = await tx.inventory.updateMany({
+          where: {
+            variantId: res.variantId,
+            quantityOnHand: { gte: res.quantity },
+          },
+          data: {
+            quantityOnHand: { decrement: res.quantity },
+          },
+        });
+
+        if (deducted.count > 0) {
+          await tx.stockMovement.create({
+            data: {
+              variantId: res.variantId,
+              type: StockMovementType.SALE,
+              quantityDelta: -res.quantity,
+              referenceType: "ORDER",
+              referenceId: params.orderId,
+              notes: `${params.note} (captured after reservation expiry)`,
+            },
+          });
+        } else {
+          console.warn(
+            `[Razorpay] Paid order ${params.orderId} captured after reservation expiry, but insufficient quantityOnHand for variant ${res.variantId} (qty ${res.quantity})`
+          );
+        }
+      }
     }
   }
 
@@ -384,6 +421,8 @@ export async function verifyAndReconcileRazorpayPayment(input: {
       orderStatus: true,
       paymentStatus: true,
       grandTotal: true,
+      guestEmail: true,
+      customer: { select: { email: true } },
     },
   });
 
@@ -434,6 +473,7 @@ export async function verifyAndReconcileRazorpayPayment(input: {
   }
 
   if (rzpPayment.status === "captured") {
+    const wasAlreadyPaid = order.paymentStatus === PaymentStatus.PAID;
     const finalStatus = await prisma.$transaction((tx) =>
       commitCapturedPaymentWithTx(tx, {
         orderId: order.id,
@@ -446,6 +486,21 @@ export async function verifyAndReconcileRazorpayPayment(input: {
         note: `Payment ${input.razorpayPaymentId} verified & captured via Razorpay`,
       })
     );
+
+    if (!wasAlreadyPaid) {
+      const recipientEmail = order.guestEmail || order.customer?.email || "";
+      if (recipientEmail) {
+        void sendOrderEmail("ORDER_CONFIRMED", {
+          to: recipientEmail,
+          orderNumber: order.orderNumber,
+          grandTotal: Number(order.grandTotal).toFixed(2),
+        }).catch(() => undefined);
+      }
+      void sendOrderEmail("ADMIN_NEW_ORDER", {
+        orderNumber: order.orderNumber,
+        grandTotal: Number(order.grandTotal).toFixed(2),
+      }).catch(() => undefined);
+    }
 
     return {
       verified: true,
@@ -475,6 +530,14 @@ export async function verifyAndReconcileRazorpayPayment(input: {
         });
       }
     });
+
+    const recipientEmail = order.guestEmail || order.customer?.email || "";
+    if (recipientEmail) {
+      void sendOrderEmail("PAYMENT_FAILED", {
+        to: recipientEmail,
+        orderNumber: order.orderNumber,
+      }).catch(() => undefined);
+    }
 
     throw new RazorpayVerificationError("Payment failed at Razorpay", 400);
   }
@@ -602,9 +665,12 @@ export async function handleRazorpayWebhook(
       where: { id: targetOrderId },
       select: {
         id: true,
+        orderNumber: true,
         orderStatus: true,
         paymentStatus: true,
         grandTotal: true,
+        guestEmail: true,
+        customer: { select: { email: true } },
       },
     });
 
@@ -628,6 +694,7 @@ export async function handleRazorpayWebhook(
     }
 
     const amountRupees = (actualAmountPaise / 100).toFixed(2);
+    const wasAlreadyPaid = order.paymentStatus === PaymentStatus.PAID;
 
     try {
       await prisma.$transaction(async (tx) => {
@@ -659,13 +726,34 @@ export async function handleRazorpayWebhook(
       throw error;
     }
 
+    if (!wasAlreadyPaid) {
+      const recipientEmail = order.guestEmail || order.customer?.email || "";
+      if (recipientEmail) {
+        void sendOrderEmail("ORDER_CONFIRMED", {
+          to: recipientEmail,
+          orderNumber: order.orderNumber,
+          grandTotal: Number(order.grandTotal).toFixed(2),
+        }).catch(() => undefined);
+      }
+      void sendOrderEmail("ADMIN_NEW_ORDER", {
+        orderNumber: order.orderNumber,
+        grandTotal: Number(order.grandTotal).toFixed(2),
+      }).catch(() => undefined);
+    }
+
     return { deduplicated: false, eventType };
   }
 
   if (eventType === "payment.failed") {
     const order = await prisma.order.findUnique({
       where: { id: targetOrderId },
-      select: { id: true, paymentStatus: true },
+      select: {
+        id: true,
+        orderNumber: true,
+        paymentStatus: true,
+        guestEmail: true,
+        customer: { select: { email: true } },
+      },
     });
 
     try {
@@ -719,6 +807,16 @@ export async function handleRazorpayWebhook(
         return { deduplicated: true, eventType };
       }
       throw error;
+    }
+
+    if (order && order.paymentStatus !== PaymentStatus.PAID) {
+      const recipientEmail = order.guestEmail || order.customer?.email || "";
+      if (recipientEmail) {
+        void sendOrderEmail("PAYMENT_FAILED", {
+          to: recipientEmail,
+          orderNumber: order.orderNumber,
+        }).catch(() => undefined);
+      }
     }
 
     return { deduplicated: false, eventType };

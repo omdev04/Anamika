@@ -136,11 +136,8 @@ function safeRevalidateStorefront() {
   }
 }
 
-/**
- * Loads draft/published branding, theme settings, published version history, and change logs.
- */
-export async function getAdminBrandingWorkspace(): Promise<AdminBrandingWorkspace> {
-  const defaultWorkspace: AdminBrandingWorkspace = {
+export function createDefaultBrandingWorkspace(): AdminBrandingWorkspace {
+  return {
     draftBranding: { ...DEFAULT_BRANDING },
     publishedBranding: { ...DEFAULT_BRANDING },
     draftTheme: {
@@ -156,6 +153,13 @@ export async function getAdminBrandingWorkspace(): Promise<AdminBrandingWorkspac
     versions: [],
     changeLogs: [],
   };
+}
+
+/**
+ * Loads draft/published branding, theme settings, published version history, and change logs.
+ */
+export async function getAdminBrandingWorkspace(): Promise<AdminBrandingWorkspace> {
+  const defaultWorkspace = createDefaultBrandingWorkspace();
 
   if (!process.env.DATABASE_URL) {
     return defaultWorkspace;

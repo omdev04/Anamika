@@ -378,6 +378,29 @@ export function TrackOrderClient({
                         </a>
                       )}
                     </div>
+                    {s.events && s.events.length > 0 && (
+                      <ol className="mt-3 space-y-1.5 border-t border-brand-border/70 pt-3">
+                        {s.events.map((ev) => (
+                          <li
+                            key={ev.id}
+                            className="flex flex-col justify-between gap-1 text-[11px] sm:flex-row sm:items-center"
+                          >
+                            <div>
+                              <span className="font-semibold text-brand-primary">
+                                {ev.status.replace(/_/g, " ")}
+                              </span>
+                              {ev.location ? ` · ${ev.location}` : ""}
+                              {ev.description ? (
+                                <span className="text-brand-muted"> — {ev.description}</span>
+                              ) : null}
+                            </div>
+                            <span className="font-mono text-brand-muted">
+                              {new Date(ev.occurredAt).toLocaleString("en-IN")}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
                   </div>
                 ))}
               </div>

@@ -7,6 +7,8 @@ export type OrderEmailType =
   | "PAYMENT_FAILED"
   | "ORDER_SHIPPED"
   | "ORDER_DELIVERED"
+  | "ORDER_CANCELLED"
+  | "ORDER_CANCELLATION_REQUESTED"
   | "ADMIN_NEW_ORDER"
   | "BULK_ENQUIRY";
 
@@ -92,6 +94,26 @@ function buildOrderEmailContent(
         subject,
         text: `Your order ${orderNumber} has been delivered. Thank you for shopping with Anamika Garments.`,
         html: `<p>Your order <strong>${escapeHtml(orderNumber)}</strong> has been delivered. Thank you for shopping with Anamika Garments.</p>`,
+      };
+    }
+    case "ORDER_CANCELLED": {
+      const note = String(payload.note ?? "").trim();
+      const subject = `Order Cancelled: ${orderNumber} - Anamika Garments`;
+      return {
+        recipient,
+        subject,
+        text: `Your order ${orderNumber} has been cancelled.${note ? ` Note: ${note}` : ""}`,
+        html: `<p>Your order <strong>${escapeHtml(orderNumber)}</strong> has been cancelled.</p>${note ? `<p>Note: ${escapeHtml(note)}</p>` : ""}`,
+      };
+    }
+    case "ORDER_CANCELLATION_REQUESTED": {
+      const reason = String(payload.reason ?? "").trim();
+      const subject = `Cancellation Request Received: ${orderNumber} - Anamika Garments`;
+      return {
+        recipient,
+        subject,
+        text: `We have received your cancellation request for order ${orderNumber}.${reason ? ` Reason: ${reason}` : ""}`,
+        html: `<p>We have received your cancellation request for order <strong>${escapeHtml(orderNumber)}</strong>.</p>${reason ? `<p>Reason: ${escapeHtml(reason)}</p>` : ""}`,
       };
     }
     case "ADMIN_NEW_ORDER": {

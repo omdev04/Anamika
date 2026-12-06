@@ -18,10 +18,10 @@ export const metadata: Metadata = {
 };
 
 const FALLBACK_PROFESSIONS = [
-  { name: "Doctors & Interns", slug: "doctors-interns", description: "Tailored white coats and clinical aprons." },
+  { name: "Doctors", slug: "doctors", description: "Tailored white coats and clinical aprons." },
   { name: "Nursing Staff", slug: "nursing-staff", description: "Breathable tunics and shift-ready uniforms." },
-  { name: "Dental & Lab", slug: "dental-lab", description: "Stain-resistant scrubs and lab coats." },
-  { name: "Medical Students", slug: "medical-students", description: "Durable college-approved aprons and kits." },
+  { name: "Dental", slug: "dental", description: "Stain-resistant scrubs and lab coats." },
+  { name: "Students", slug: "students", description: "Durable college-approved aprons and kits." },
 ];
 
 export default async function HomePage() {

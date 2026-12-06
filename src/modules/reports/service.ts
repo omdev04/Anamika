@@ -1,4 +1,4 @@
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
   REPORT_TYPES,
@@ -43,6 +43,9 @@ export async function generateReport(
       where: {
         ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
         orderStatus: { notIn: [OrderStatus.CANCELLED] },
+        paymentStatus: {
+          in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED],
+        },
       },
       orderBy: { createdAt: "desc" },
       select: {

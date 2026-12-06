@@ -31,6 +31,7 @@ interface ParsedAddress {
   stateCode?: string;
   pincode?: string;
   country?: string;
+  gstin?: string;
 }
 
 interface GstConfig {
@@ -453,7 +454,11 @@ export async function getOrGenerateInvoicePdf(orderId: string): Promise<InvoiceR
     buyer: {
       name: billingAddress.fullName || order.customer?.name || "Customer",
       email: order.customer?.email || order.guestEmail || null,
-      gstin: order.customer?.gstin || null,
+      gstin:
+        billingAddress.gstin ||
+        shippingAddress.gstin ||
+        order.customer?.gstin ||
+        null,
       billingAddress,
       shippingAddress,
     },

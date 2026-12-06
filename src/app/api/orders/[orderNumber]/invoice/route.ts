@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { hasPermission } from "@/modules/auth/rbac";
 import { getSessionUser } from "@/modules/auth/session";
@@ -19,7 +20,7 @@ export async function GET(
 
   const order = await prisma.order.findUnique({
     where: { orderNumber },
-    select: { id: true, orderNumber: true, customerId: true },
+    select: { id: true, orderNumber: true, customerId: true, orderStatus: true },
   });
 
   if (!order) {
@@ -52,6 +53,13 @@ export async function GET(
     if (!isAdminReader && !isOwningCustomer) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+  }
+
+  if (order.orderStatus === OrderStatus.CANCELLED) {
+    return NextResponse.json(
+      { error: "Invoices cannot be generated for cancelled orders" },
+      { status: 409 }
+    );
   }
 
   try {

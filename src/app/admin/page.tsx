@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OrderStatus, PublishStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus, PublishStatus } from "@prisma/client";
 import { ArrowRight, Boxes, Building2, Package, ShoppingBag } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { getAdminPageContext } from "@/lib/admin-page-context";
@@ -55,7 +55,12 @@ export default async function AdminDashboardPage() {
           where: { status: { in: ["NEW", "IN_REVIEW"] } },
         }),
         prisma.order.aggregate({
-          where: { orderStatus: { not: OrderStatus.CANCELLED } },
+          where: {
+            orderStatus: { not: OrderStatus.CANCELLED },
+            paymentStatus: {
+              in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED],
+            },
+          },
           _sum: { grandTotal: true },
         }),
         prisma.order.findMany({
@@ -108,7 +113,7 @@ export default async function AdminDashboardPage() {
     {
       label: "Gross Revenue",
       value: `INR ${metrics.grossRevenue.toLocaleString("en-IN")}`,
-      sub: "Non-cancelled orders",
+      sub: "Paid & partially refunded orders",
       href: "/admin/reports",
       icon: Package,
     },

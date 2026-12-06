@@ -14,7 +14,7 @@ interface HeaderProps {
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
-  { href: "/profession/doctors-interns", label: "Professions" },
+  { href: "/profession/doctors", label: "Professions" },
   { href: "/size-chart", label: "Size Chart" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
@@ -111,7 +111,7 @@ export function Header({ branding, cartCount = 0 }: HeaderProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
-            href="/shop"
+            href="/cart"
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-brand-border bg-white px-3.5 py-2 font-heading text-xs font-semibold text-brand-primary transition hover:border-brand-primary"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />

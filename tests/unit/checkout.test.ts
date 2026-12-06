@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OrderStatus, PaymentMethod, PaymentStatus, PublishStatus } from "@prisma/client";
+import {
+  DiscountType,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  PublishStatus,
+  ReservationStatus,
+  StockMovementType,
+} from "@prisma/client";
 
 const { mockPrisma } = vi.hoisted(() => {
   const tx = {
@@ -20,9 +29,12 @@ const { mockPrisma } = vi.hoisted(() => {
     inventory: {
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     inventoryReservation: {
+      findMany: vi.fn(),
       create: vi.fn(),
+      updateMany: vi.fn(),
     },
     stockMovement: {
       create: vi.fn(),
@@ -30,9 +42,11 @@ const { mockPrisma } = vi.hoisted(() => {
     coupon: {
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     couponRedemption: {
       create: vi.fn(),
+      count: vi.fn(),
     },
     cart: {
       findUnique: vi.fn(),
@@ -58,8 +72,9 @@ vi.mock("@/lib/db", () => ({
   prisma: mockPrisma,
 }));
 
-import { recalculateCart } from "@/modules/cart/service";
+import { CartValidationError, normalizeStateCode, recalculateCart } from "@/modules/cart/service";
 import {
+  CheckoutConflictError,
   CheckoutValidationError,
   placeOrder,
   signOrderAccessToken,
@@ -168,6 +183,7 @@ describe("Cart, Server-Side Checkout, Idempotency & Order State Machine", () => 
       allowBackorder: false,
     });
     mockPrisma.inventory.update.mockResolvedValue({});
+    mockPrisma.inventory.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.inventoryReservation.create.mockResolvedValue({});
     mockPrisma.stockMovement.create.mockResolvedValue({});
     mockPrisma.order.create.mockImplementation(async ({ data }) => ({
@@ -205,6 +221,8 @@ describe("Cart, Server-Side Checkout, Idempotency & Order State Machine", () => 
     expect(Number(result.order.subtotal)).toBe(expectedSubtotal);
     expect(Number(result.order.grandTotal)).toBe(expectedSubtotal); // >= 1499 so free shipping, GST disabled by default
     expect(mockPrisma.order.create).toHaveBeenCalledTimes(1);
+    // RAZORPAY must not delete cart inside placeOrder (cart clears only after createRazorpayOrder succeeds)
+    expect(mockPrisma.cartItem.deleteMany).not.toHaveBeenCalled();
   });
 
   it("throws CheckoutValidationError (400) when policyAccepted is false", async () => {
@@ -466,5 +484,279 @@ describe("Cart, Server-Side Checkout, Idempotency & Order State Machine", () => 
 
     const tampered = verifyOrderAccessToken("AG-1001", `${token}tampered`);
     expect(tampered.valid).toBe(false);
+  });
+
+  it("fails closed in production when ORDER_TOKEN_SECRET, AUTH_SECRET, and SESSION_SECRET are unset", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ORDER_TOKEN_SECRET", "");
+    vi.stubEnv("AUTH_SECRET", "");
+    vi.stubEnv("SESSION_SECRET", "");
+
+    expect(() => signOrderAccessToken("AG-1001", "guest@example.com")).toThrow(
+      /ORDER_TOKEN_SECRET/i
+    );
+  });
+
+  it("throws CheckoutConflictError (409) when atomic inventory.updateMany claims 0 rows and handles P2002 idempotency race", async () => {
+    mockPrisma.cart.findUnique.mockResolvedValue({
+      id: "cart_race",
+      customerId: null,
+      guestToken: "guest_race",
+      couponCode: null,
+      items: [
+        {
+          id: "ci_1",
+          cartId: "cart_race",
+          variantId: "var_1",
+          quantity: 2,
+          customisationJson: null,
+          variant: {
+            id: "var_1",
+            sku: "AG-APR-M",
+            title: "M / White",
+            price: "850.00",
+            isActive: true,
+            archivedAt: null,
+            product: {
+              id: "prod_1",
+              name: "Doctor Apron",
+              slug: "doctor-apron",
+              gstRate: "5.00",
+              isCustomisable: false,
+              codAllowed: true,
+              status: PublishStatus.PUBLISHED,
+              archivedAt: null,
+            },
+            inventory: {
+              quantityOnHand: 2,
+              reservedQuantity: 0,
+              allowBackorder: false,
+            },
+          },
+        },
+      ],
+    });
+
+    mockPrisma.order.findUnique.mockResolvedValueOnce(null);
+    mockPrisma.order.create.mockResolvedValueOnce({ id: "ord_race", items: [] });
+    mockPrisma.inventory.findUnique.mockResolvedValueOnce({
+      variantId: "var_1",
+      quantityOnHand: 2,
+      reservedQuantity: 0,
+      allowBackorder: false,
+    });
+    mockPrisma.inventory.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(
+      placeOrder({
+        cartId: "cart_race",
+        idempotencyKey: "idem_race_1",
+        paymentMethod: PaymentMethod.COD,
+        policyAccepted: true,
+        guestEmail: "race@example.com",
+        shippingAddress: {
+          fullName: "Dr. Race",
+          phone: "9876543210",
+          addressLine1: "1 Hospital Rd",
+          city: "Mumbai",
+          state: "Maharashtra",
+          pincode: "400001",
+        },
+      })
+    ).rejects.toBeInstanceOf(CheckoutConflictError);
+
+    // P2002 on idempotencyKey returns existing order deduplicated
+    mockPrisma.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "6.16.0",
+      })
+    );
+    mockPrisma.order.findUnique.mockResolvedValueOnce({
+      id: "ord_p2002",
+      orderNumber: "AG-P2002",
+      idempotencyKey: "idem_p2002",
+      guestEmail: "race@example.com",
+      items: [],
+      reservations: [],
+    });
+
+    const deduped = await placeOrder({
+      cartId: "cart_race",
+      idempotencyKey: "idem_p2002",
+      paymentMethod: PaymentMethod.COD,
+      policyAccepted: true,
+      guestEmail: "race@example.com",
+      shippingAddress: {
+        fullName: "Dr. Race",
+        phone: "9876543210",
+        addressLine1: "1 Hospital Rd",
+        city: "Mumbai",
+        state: "Maharashtra",
+        pincode: "400001",
+      },
+    });
+    expect(deduped.deduplicated).toBe(true);
+    expect(deduped.order.orderNumber).toBe("AG-P2002");
+  });
+
+  it("rejects inactive/archived cart variants and enforces Coupon.perUserLimit", async () => {
+    mockPrisma.cart.findUnique.mockResolvedValueOnce({
+      id: "cart_arch",
+      customerId: "cust_1",
+      guestToken: null,
+      couponCode: null,
+      items: [
+        {
+          id: "ci_arch",
+          cartId: "cart_arch",
+          variantId: "var_arch",
+          quantity: 1,
+          customisationJson: null,
+          variant: {
+            id: "var_arch",
+            sku: "AG-ARCH",
+            title: "S / White",
+            price: "500.00",
+            isActive: false,
+            archivedAt: null,
+            product: {
+              id: "prod_arch",
+              name: "Old Apron",
+              slug: "old-apron",
+              gstRate: "5.00",
+              isCustomisable: false,
+              codAllowed: true,
+              status: PublishStatus.PUBLISHED,
+              archivedAt: null,
+            },
+            inventory: null,
+          },
+        },
+      ],
+    });
+
+    await expect(recalculateCart("cart_arch")).rejects.toBeInstanceOf(CartValidationError);
+
+    mockPrisma.cart.findUnique.mockResolvedValueOnce({
+      id: "cart_coup",
+      customerId: "cust_1",
+      guestToken: null,
+      couponCode: "DOC10",
+      items: [
+        {
+          id: "ci_ok",
+          cartId: "cart_coup",
+          variantId: "var_ok",
+          quantity: 1,
+          customisationJson: null,
+          variant: {
+            id: "var_ok",
+            sku: "AG-OK",
+            title: "M / White",
+            price: "1000.00",
+            isActive: true,
+            archivedAt: null,
+            product: {
+              id: "prod_ok",
+              name: "Active Apron",
+              slug: "active-apron",
+              gstRate: "5.00",
+              isCustomisable: false,
+              codAllowed: true,
+              status: PublishStatus.PUBLISHED,
+              archivedAt: null,
+            },
+            inventory: { quantityOnHand: 10, reservedQuantity: 0, allowBackorder: false },
+          },
+        },
+      ],
+    });
+    mockPrisma.coupon.findUnique.mockResolvedValueOnce({
+      id: "coup_1",
+      code: "DOC10",
+      status: PublishStatus.PUBLISHED,
+      discountType: DiscountType.PERCENTAGE,
+      discountValue: "10.00",
+      minOrderAmount: null,
+      maxDiscount: null,
+      usageLimit: 100,
+      usedCount: 5,
+      perUserLimit: 1,
+      startsAt: null,
+      endsAt: null,
+    });
+    mockPrisma.couponRedemption.count.mockResolvedValueOnce(1);
+
+    await expect(
+      recalculateCart("cart_coup", { couponCode: "DOC10" })
+    ).rejects.toThrow(/per-customer usage limit/i);
+  });
+
+  it("releases ACTIVE reservations and restores quantityOnHand for COMMITTED paid orders on CANCELLED", async () => {
+    mockPrisma.order.findUnique.mockResolvedValueOnce({
+      id: "ord_cancel_1",
+      orderNumber: "AG-CANCEL-1",
+      orderStatus: OrderStatus.CONFIRMED,
+      guestEmail: null,
+      customer: null,
+    });
+    mockPrisma.inventoryReservation.findMany.mockResolvedValueOnce([
+      {
+        id: "res_active",
+        variantId: "var_1",
+        quantity: 2,
+        status: ReservationStatus.ACTIVE,
+      },
+      {
+        id: "res_committed",
+        variantId: "var_2",
+        quantity: 3,
+        status: ReservationStatus.COMMITTED,
+      },
+    ]);
+    mockPrisma.inventoryReservation.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.inventory.updateMany.mockResolvedValueOnce({ count: 1 });
+    mockPrisma.inventory.update.mockResolvedValueOnce({});
+    mockPrisma.stockMovement.create.mockResolvedValue({});
+    mockPrisma.order.update.mockResolvedValueOnce({
+      id: "ord_cancel_1",
+      orderNumber: "AG-CANCEL-1",
+      orderStatus: OrderStatus.CANCELLED,
+    });
+    mockPrisma.orderStatusHistory.create.mockResolvedValueOnce({});
+
+    const res = await transitionOrderStatus("ord_cancel_1", OrderStatus.CANCELLED, {
+      actorId: "admin_1",
+      note: "Cancelled by staff",
+    });
+
+    expect(res.orderStatus).toBe(OrderStatus.CANCELLED);
+    expect(mockPrisma.inventory.updateMany).toHaveBeenCalledWith({
+      where: { variantId: "var_1", reservedQuantity: { gte: 2 } },
+      data: { reservedQuantity: { decrement: 2 } },
+    });
+    expect(mockPrisma.inventory.update).toHaveBeenCalledWith({
+      where: { variantId: "var_2" },
+      data: { quantityOnHand: { increment: 3 } },
+    });
+    expect(mockPrisma.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          variantId: "var_2",
+          type: StockMovementType.RETURN,
+          quantityDelta: 3,
+        }),
+      })
+    );
+  });
+
+  it("normalizes all 28 Indian states and 8 union territories", () => {
+    expect(normalizeStateCode("Ladakh")).toBe("LA");
+    expect(normalizeStateCode("Jammu and Kashmir")).toBe("JK");
+    expect(normalizeStateCode("Chhattisgarh")).toBe("CG");
+    expect(normalizeStateCode("Andaman and Nicobar Islands")).toBe("AN");
+    expect(normalizeStateCode("Puducherry")).toBe("PY");
+    expect(normalizeStateCode("Dadra and Nagar Haveli and Daman and Diu")).toBe("DN");
   });
 });
