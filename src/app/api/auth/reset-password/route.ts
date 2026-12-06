@@ -5,6 +5,7 @@ import { hashPassword } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp, hashToken } from "@/modules/auth/session";
+import { sendPasswordResetEmail } from "@/modules/notifications/email";
 
 const RESET_RATE_LIMIT = 5;
 const RESET_WINDOW_MS = 15 * 60 * 1000;
@@ -153,6 +154,8 @@ export async function POST(req: Request): Promise<NextResponse> {
   }
 
   const { email } = parsedRequest.data;
+  let resetTokenToSend: string | null = null;
+
   const user = await prisma.user.findUnique({
     where: { email },
     select: { id: true, status: true, archivedAt: true },
@@ -167,6 +170,7 @@ export async function POST(req: Request): Promise<NextResponse> {
         expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
       },
     });
+    resetTokenToSend = rawToken;
   } else {
     const customer = await prisma.customer.findUnique({
       where: { email },
@@ -181,6 +185,21 @@ export async function POST(req: Request): Promise<NextResponse> {
           expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
         },
       });
+      resetTokenToSend = rawToken;
+    }
+  }
+
+  if (resetTokenToSend) {
+    const appBaseUrl = (
+      process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      process.env.APP_URL?.trim() ||
+      new URL(req.url).origin
+    ).replace(/\/+$/, "");
+    const resetUrl = `${appBaseUrl}/reset-password?token=${encodeURIComponent(resetTokenToSend)}`;
+    try {
+      await sendPasswordResetEmail(email, resetUrl);
+    } catch {
+      // Delivery failures are logged in notification_logs; keep response uniform
     }
   }
 
