@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, MessageCircle, Ruler, ShoppingBag } from "lucide-react";
 import { formatInr } from "./ProductCard";
 import { SizeChartModal } from "./SizeChartModal";
@@ -73,10 +74,13 @@ export function VariantSelector({
     return map;
   }, [attributeGroups, variants]);
 
+  const router = useRouter();
   const [selected, setSelected] = useState<Record<string, string>>(initialSelections);
   const [customText, setCustomText] = useState("");
   const [sizeModalOpen, setSizeModalOpen] = useState(false);
   const [addedNotice, setAddedNotice] = useState(false);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
 
   const selectedVariant = useMemo(() => {
     if (variants.length === 0) return null;
@@ -160,9 +164,41 @@ export function VariantSelector({
     }.`
   )}`;
 
-  const handleAddAction = () => {
-    setAddedNotice(true);
-    window.setTimeout(() => setAddedNotice(false), 3000);
+  const handleAddAction = async (redirectToCheckout = false) => {
+    setCartError(null);
+    if (!selectedVariant) {
+      setAddedNotice(true);
+      window.setTimeout(() => setAddedNotice(false), 3000);
+      return;
+    }
+
+    setAddingToCart(true);
+    try {
+      const res = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          variantId: selectedVariant.id,
+          quantity: 1,
+          customText: customText.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCartError(data.error || "Unable to add item to cart.");
+        return;
+      }
+      if (redirectToCheckout) {
+        router.push("/checkout");
+        return;
+      }
+      setAddedNotice(true);
+      window.setTimeout(() => setAddedNotice(false), 3000);
+    } catch {
+      setCartError("Network error while adding to cart.");
+    } finally {
+      setAddingToCart(false);
+    }
   };
 
   return (
@@ -279,34 +315,49 @@ export function VariantSelector({
         <p>No replacement or return. Please check the size chart before ordering.</p>
       </div>
 
+      {cartError && (
+        <p role="alert" className="text-xs font-semibold text-red-700">
+          {cartError}
+        </p>
+      )}
+
       <div className="hidden gap-3 md:flex">
         <button
           type="button"
-          disabled={!inStock}
-          onClick={handleAddAction}
+          disabled={!inStock || addingToCart}
+          onClick={() => handleAddAction(false)}
           className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {addedNotice ? (
             <>
               <Check className="h-4 w-4" aria-hidden="true" />
-              <span>Selected for Order</span>
+              <span>Added to Cart</span>
             </>
           ) : (
             <>
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              <span>{inStock ? "Add to Bag" : "Out of Stock"}</span>
+              <span>{inStock ? (addingToCart ? "Adding..." : "Add to Cart") : "Out of Stock"}</span>
             </>
           )}
+        </button>
+
+        <button
+          type="button"
+          disabled={!inStock || addingToCart}
+          onClick={() => handleAddAction(true)}
+          className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-brand-primary px-5 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Buy Now
         </button>
 
         <a
           href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-primary px-5 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-border px-4 font-heading text-sm font-semibold text-brand-primary transition hover:border-brand-primary"
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" />
-          <span>WhatsApp Order</span>
+          <span>WhatsApp</span>
         </a>
       </div>
 
@@ -332,12 +383,12 @@ export function VariantSelector({
           </a>
           <button
             type="button"
-            disabled={!inStock}
-            onClick={handleAddAction}
+            disabled={!inStock || addingToCart}
+            onClick={() => handleAddAction(false)}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-brand-primary-button px-5 font-heading text-xs font-semibold text-brand-button-text disabled:opacity-50"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span>{addedNotice ? "Added" : inStock ? "Add to Bag" : "Sold Out"}</span>
+            <span>{addedNotice ? "Added" : inStock ? "Add to Cart" : "Sold Out"}</span>
           </button>
         </div>
       </div>

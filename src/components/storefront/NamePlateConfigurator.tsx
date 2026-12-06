@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Check,
@@ -11,6 +12,7 @@ import {
   Minus,
   Plus,
   Shield,
+  ShoppingBag,
   Sparkles,
 } from "lucide-react";
 import { formatInr } from "@/components/storefront/ProductCard";
@@ -75,8 +77,10 @@ export function NamePlateConfigurator({
   const [glassShield, setGlassShield] = useState<boolean>(false);
   const [quantity, setQuantity] = useState<number>(1);
 
+  const router = useRouter();
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [addingToCart, setAddingToCart] = useState<boolean>(false);
   const [verifiedQuote, setVerifiedQuote] = useState<VerifiedQuoteResponse | null>(null);
 
   const activeMapping = useMemo(
@@ -170,6 +174,59 @@ export function NamePlateConfigurator({
       setValidationError("Network error while verifying quote. Please try again.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleAddNamePlateToCart = async () => {
+    setValidationError(null);
+    try {
+      validateNamePlateInput(
+        {
+          category,
+          printedName,
+          designation,
+          material,
+          fitting,
+          glassShield,
+        },
+        config
+      );
+    } catch (err) {
+      if (err instanceof NamePlateValidationError) {
+        setValidationError(err.message);
+      } else {
+        setValidationError("Please check your name plate details.");
+      }
+      return;
+    }
+
+    setAddingToCart(true);
+    try {
+      const res = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quantity,
+          namePlate: {
+            category,
+            printedName,
+            designation,
+            material,
+            fitting,
+            glassShield,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setValidationError(data.error ?? "Unable to add Name Plate to cart.");
+        return;
+      }
+      router.push("/cart");
+    } catch {
+      setValidationError("Network error while adding Name Plate to cart.");
+    } finally {
+      setAddingToCart(false);
     }
   };
 
@@ -650,14 +707,33 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
+            type="button"
+            disabled={addingToCart}
+            onClick={handleAddNamePlateToCart}
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {addingToCart ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Adding to Cart...</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <span>Add Name Plate to Cart</span>
+              </>
+            )}
+          </button>
+
+          <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-primary px-5 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Verifying Quote...</span>
+                <span>Verifying...</span>
               </>
             ) : (
               <>
@@ -671,10 +747,10 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
             href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-primary px-5 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-border px-5 font-heading text-sm font-semibold text-brand-primary transition hover:border-brand-primary"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Order via WhatsApp</span>
+            <span>WhatsApp</span>
           </a>
         </div>
       </form>
