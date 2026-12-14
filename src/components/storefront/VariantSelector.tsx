@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, MessageCircle, Ruler, ShoppingBag } from "lucide-react";
+import { notifyCartUpdated } from "@/lib/cart-events";
+import { AlertTriangle, Check, MessageCircle, Plus, Ruler, ShoppingBag, Sparkles } from "lucide-react";
 import { formatInr } from "./ProductCard";
 import { SizeChartModal } from "./SizeChartModal";
+import { CustomOrderModal } from "./CustomOrderModal";
 
 export interface VariantAttributeGroup {
   id: string;
@@ -32,11 +35,14 @@ export interface ProductVariantOption {
 
 interface VariantSelectorProps {
   productName: string;
+  productSlug?: string;
+  categorySlug?: string;
   basePrice: number;
   compareAtPrice: number | null;
   isCustomisable: boolean;
   whatsappNumber: string;
   sizeChart?: unknown;
+  surgicalCapCrossSell?: { variantId: string; price: number } | null;
   attributeGroups: VariantAttributeGroup[];
   variants: ProductVariantOption[];
 }
@@ -50,11 +56,14 @@ function isVariantInStock(variant: ProductVariantOption): boolean {
 
 export function VariantSelector({
   productName,
+  productSlug = "",
+  categorySlug = "",
   basePrice,
   compareAtPrice,
   isCustomisable,
   whatsappNumber,
   sizeChart,
+  surgicalCapCrossSell = null,
   attributeGroups,
   variants,
 }: VariantSelectorProps) {
@@ -78,6 +87,9 @@ export function VariantSelector({
   const [selected, setSelected] = useState<Record<string, string>>(initialSelections);
   const [customText, setCustomText] = useState("");
   const [sizeModalOpen, setSizeModalOpen] = useState(false);
+  const [customOrderOpen, setCustomOrderOpen] = useState(false);
+  const [capAdded, setCapAdded] = useState(false);
+  const [addingCap, setAddingCap] = useState(false);
   const [addedNotice, setAddedNotice] = useState(false);
   const [addingToCart, setAddingToCart] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -188,6 +200,8 @@ export function VariantSelector({
         setCartError(data.error || "Unable to add item to cart.");
         return;
       }
+      notifyCartUpdated(data);
+      router.refresh();
       if (redirectToCheckout) {
         router.push("/checkout");
         return;
@@ -296,7 +310,7 @@ export function VariantSelector({
             htmlFor="custom-embroidery-input"
             className="block font-heading text-xs font-bold uppercase tracking-wider text-brand-primary"
           >
-            Custom Embroidery / Name Plate Text (Optional)
+            Custom Embroidery / Name / Logo Printing Note (Optional)
           </label>
           <input
             id="custom-embroidery-input"
@@ -304,16 +318,133 @@ export function VariantSelector({
             maxLength={40}
             value={customText}
             onChange={(e) => setCustomText(e.target.value)}
-            placeholder="e.g. Dr. Anamika Sharma — Dept. of Surgery"
+            placeholder="e.g. Dr. Anamika Sharma — Dept. of Surgery (quote confirmed after enquiry)"
             className="mt-1.5 min-h-[44px] w-full rounded-xl border border-brand-border bg-white px-3.5 text-sm text-brand-text focus:border-brand-secondary focus:outline-none"
           />
         </div>
       )}
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-brand-primary">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-        <p>No replacement or return. Please check the size chart before ordering.</p>
-      </div>
+      {productSlug === "gents-dress-material" && (
+        <div className="rounded-xl border border-brand-border bg-brand-mint/30 p-3 text-xs text-brand-primary">
+          <span className="font-heading font-bold">Per-Metre Rate: ₹250 / metre</span> — 3.5m (₹875) ·
+          4m (₹1,000) · 5m (₹1,250). Select your metre cut above.
+        </div>
+      )}
+
+      {(productSlug === "gents-nursing-uniform-shirt" ||
+        productSlug === "gents-nursing-uniform-pant") && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-border bg-brand-mint/30 p-3 text-xs text-brand-primary">
+          <span>
+            <strong>Shirt + Pant Set Offer: ₹1,710</strong> (Camel only · Save ₹100 when buying both)
+          </span>
+          <Link
+            href={
+              productSlug === "gents-nursing-uniform-shirt"
+                ? "/product/gents-nursing-uniform-pant"
+                : "/product/gents-nursing-uniform-shirt"
+            }
+            className="font-heading font-semibold text-brand-secondary underline underline-offset-4"
+          >
+            {productSlug === "gents-nursing-uniform-shirt"
+              ? "View Matching Pant (₹860)"
+              : "View Matching Shirt (₹950)"}
+          </Link>
+        </div>
+      )}
+
+      {surgicalCapCrossSell && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-mint/35 p-3.5">
+          <div>
+            <p className="font-heading text-xs font-bold uppercase tracking-wider text-brand-secondary">
+              Buy Together with Scrub Suit
+            </p>
+            <p className="text-sm font-semibold text-brand-primary">
+              Surgical Cap — {formatInr(surgicalCapCrossSell.price)}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={addingCap}
+            onClick={async () => {
+              setAddingCap(true);
+              try {
+                const res = await fetch("/api/cart", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    variantId: surgicalCapCrossSell.variantId,
+                    quantity: 1,
+                  }),
+                });
+                if (res.ok) {
+                  const capData = await res.json().catch(() => null);
+                  notifyCartUpdated(capData);
+                  setCapAdded(true);
+                  router.refresh();
+                }
+              } finally {
+                setAddingCap(false);
+              }
+            }}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-brand-primary bg-white px-4 font-heading text-xs font-semibold text-brand-primary hover:bg-brand-primary hover:text-white disabled:opacity-50"
+          >
+            {capAdded ? (
+              <>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Cap Added</span>
+              </>
+            ) : (
+              <>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{addingCap ? "Adding..." : "Add Surgical Cap"}</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {(["doctor-aprons", "scrubs-ot-dress", "nursing-uniforms", "name-plates"].includes(
+        categorySlug
+      ) ||
+        productSlug === "id-card-lanyard-with-holder") && (
+        <button
+          type="button"
+          onClick={() => setCustomOrderOpen(true)}
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-brand-secondary bg-brand-mint/25 px-4 font-heading text-xs font-semibold text-brand-primary transition hover:bg-brand-mint/45"
+        >
+          <Sparkles className="h-4 w-4 text-brand-secondary" aria-hidden="true" />
+          <span>Request a Custom Order (Exact Measurements / Hospital Logo / Custom Design)</span>
+        </button>
+      )}
+
+      {["doctor-aprons", "scrubs-ot-dress", "nursing-uniforms"].includes(categorySlug) ? (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-brand-primary">
+          <div className="flex items-center gap-2 font-heading font-bold uppercase tracking-wider text-amber-900">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <span>Important Note</span>
+          </div>
+          <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed text-amber-950">
+            <li>Customized products are available on customer request.</li>
+            <li>
+              Customers can request specific names, designs or personalized templates wherever
+              applicable.
+            </li>
+            <li>Customized template preparation requires approximately 3–4 working days.</li>
+            <li>Advance payment is mandatory for customized orders.</li>
+            <li>Customized orders will be delivered within 10 days from the date of order confirmation.</li>
+            <li>
+              Customized products cannot be returned, exchanged, changed or altered once made.
+              Please check size, measurements, colour, design, logo and all other details before
+              ordering.
+            </li>
+          </ol>
+        </div>
+      ) : (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-brand-primary">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <p>No replacement or return. Please check the size chart before ordering.</p>
+        </div>
+      )}
 
       {cartError && (
         <p role="alert" className="text-xs font-semibold text-red-700">
@@ -397,6 +528,13 @@ export function VariantSelector({
         open={sizeModalOpen}
         onClose={() => setSizeModalOpen(false)}
         sizeChart={sizeChart}
+      />
+
+      <CustomOrderModal
+        open={customOrderOpen}
+        onClose={() => setCustomOrderOpen(false)}
+        productName={productName}
+        whatsappNumber={whatsappNumber}
       />
     </div>
   );

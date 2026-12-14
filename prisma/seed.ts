@@ -54,12 +54,13 @@ const ROLE_PERMISSION_MAP: Record<string, string[]> = {
 };
 
 const CATEGORIES = [
-  { name: "Doctor Aprons", slug: "doctor-aprons", description: "Pure cotton and cotton-mix medical aprons for doctors and students", sortOrder: 1 },
-  { name: "Nursing Uniforms", slug: "nursing-uniforms", description: "Stitched nursing uniforms in camel, white, and clinical colours", sortOrder: 2 },
-  { name: "Scrubs & OT Dress", slug: "scrubs-ot-dress", description: "Breathable surgical scrub suits and operation theatre wear", sortOrder: 3 },
+  { name: "Doctor Aprons", slug: "doctor-aprons", description: "Pure cotton, cotton-mix, designer, dental, student and industrial medical aprons", sortOrder: 1 },
+  { name: "Nursing Uniforms", slug: "nursing-uniforms", description: "Stitched female and gents nursing uniforms in camel and clinical white", sortOrder: 2 },
+  { name: "Scrubs & OT Dress", slug: "scrubs-ot-dress", description: "Breathable surgical scrub suits, OT dresses and surgical caps", sortOrder: 3 },
   { name: "Sweaters", slug: "sweaters", description: "Hospital uniform woollen-blend sweaters for clinical staff", sortOrder: 4 },
-  { name: "Name Plates", slug: "name-plates", description: "Custom engraved medical name plates with pin, magnetic, or glass finish", sortOrder: 5 },
-  { name: "Accessories", slug: "accessories", description: "ID card lanyards, holders, and clinical utility accessories", sortOrder: 6 },
+  { name: "Name Plates", slug: "name-plates", description: "Custom engraved medical name plates with pin, magnetic, or glass shield", sortOrder: 5 },
+  { name: "Accessories", slug: "accessories", description: "ID card holders, ID card laces, socks and clinical utility accessories", sortOrder: 6 },
+  { name: "Uniform Fabric", slug: "uniform-fabric", description: "Female and gents unstitched uniform dress material cloth", sortOrder: 7 },
 ] as const;
 
 const PROFESSIONS = [
@@ -101,10 +102,21 @@ const ATTRIBUTES: Array<{
       { value: "XXL", slug: "xxl", sortOrder: 15 },
       { value: "S/M", slug: "s-m", sortOrder: 16 },
       { value: "L/XL", slug: "l-xl", sortOrder: 17 },
-      { value: "2XL/3XL", slug: "2xl-3xl", sortOrder: 18 },
-      { value: "4XL/5XL", slug: "4xl-5xl", sortOrder: 19 },
-      { value: "Standard", slug: "standard", sortOrder: 20 },
-      { value: "3.5m Cut", slug: "3-5m-cut", sortOrder: 21 },
+      { value: "2XL", slug: "2xl", sortOrder: 18 },
+      { value: "2XL/3XL", slug: "2xl-3xl", sortOrder: 19 },
+      { value: "3XL-5XL", slug: "3xl-5xl", sortOrder: 20 },
+      { value: "4XL/5XL", slug: "4xl-5xl", sortOrder: 21 },
+      { value: "L-2XL", slug: "l-2xl", sortOrder: 22 },
+      { value: "M-L", slug: "m-l", sortOrder: 23 },
+      { value: "XL-XXL", slug: "xl-xxl", sortOrder: 24 },
+      { value: "XXXL-4XL", slug: "xxxl-4xl", sortOrder: 25 },
+      { value: "Universal", slug: "universal", sortOrder: 26 },
+      { value: "Free Size", slug: "free-size", sortOrder: 27 },
+      { value: "Standard", slug: "standard", sortOrder: 28 },
+      { value: "3.5m", slug: "3-5m", sortOrder: 29 },
+      { value: "4m", slug: "4m", sortOrder: 30 },
+      { value: "5m", slug: "5m", sortOrder: 31 },
+      { value: "3.5m Cut", slug: "3-5m-cut", sortOrder: 32 },
     ],
   },
   {
@@ -116,15 +128,19 @@ const ATTRIBUTES: Array<{
       { value: "White", slug: "white", hexCode: "#FFFFFF", sortOrder: 1 },
       { value: "Midnight Navy", slug: "midnight-navy", hexCode: "#0B1F3A", sortOrder: 2 },
       { value: "Clinical Teal", slug: "clinical-teal", hexCode: "#0F766E", sortOrder: 3 },
-      { value: "Camel", slug: "camel", hexCode: "#C19A6B", sortOrder: 4 },
-      { value: "Maroon", slug: "maroon", hexCode: "#800000", sortOrder: 5 },
-      { value: "Sky Blue", slug: "sky-blue", hexCode: "#87CEEB", sortOrder: 6 },
-      { value: "Royal Blue", slug: "royal-blue", hexCode: "#4169E1", sortOrder: 7 },
-      { value: "Bottle Green", slug: "bottle-green", hexCode: "#006A4E", sortOrder: 8 },
-      { value: "Olive Green", slug: "olive-green", hexCode: "#556B2F", sortOrder: 9 },
-      { value: "Grey", slug: "grey", hexCode: "#6B7280", sortOrder: 10 },
-      { value: "Black", slug: "black", hexCode: "#111827", sortOrder: 11 },
-      { value: "Burgundy", slug: "burgundy", hexCode: "#800020", sortOrder: 12 },
+      { value: "Peacock Green", slug: "peacock-green", hexCode: "#005F69", sortOrder: 4 },
+      { value: "Camel", slug: "camel", hexCode: "#C19A6B", sortOrder: 5 },
+      { value: "Maroon", slug: "maroon", hexCode: "#800000", sortOrder: 6 },
+      { value: "Wine", slug: "wine", hexCode: "#722F37", sortOrder: 7 },
+      { value: "Red", slug: "red", hexCode: "#DC2626", sortOrder: 8 },
+      { value: "Blue", slug: "blue", hexCode: "#2563EB", sortOrder: 9 },
+      { value: "Sky Blue", slug: "sky-blue", hexCode: "#87CEEB", sortOrder: 10 },
+      { value: "Royal Blue", slug: "royal-blue", hexCode: "#4169E1", sortOrder: 11 },
+      { value: "Bottle Green", slug: "bottle-green", hexCode: "#006A4E", sortOrder: 12 },
+      { value: "Olive Green", slug: "olive-green", hexCode: "#556B2F", sortOrder: 13 },
+      { value: "Grey", slug: "grey", hexCode: "#6B7280", sortOrder: 14 },
+      { value: "Black", slug: "black", hexCode: "#111827", sortOrder: 15 },
+      { value: "Burgundy", slug: "burgundy", hexCode: "#800020", sortOrder: 16 },
     ],
   },
   {
@@ -186,181 +202,437 @@ interface SeedProductDef {
 }
 
 const INITIAL_PRODUCTS: SeedProductDef[] = [
-  // 9 Confirmed Products (PUBLISHED)
+  // 1. Regular Female Designer Apron – Half Sleeves, Touch Button (30-44, 48; no 46)
   {
-    name: "Half Sleeve Pure Cotton Doctor Apron",
-    slug: "half-sleeve-pure-cotton-doctor-apron",
-    categorySlug: "doctor-aprons",
-    professionSlugs: ["doctors", "dental", "students"],
-    materialSlug: "pure-cotton",
-    fittingSlug: "regular-fit",
-    shortDescription: "100% breathable pure cotton half-sleeve doctor apron with 3 utility pockets.",
-    basePrice: "650.00",
-    status: PublishStatus.PUBLISHED,
-    isFeatured: true,
-    variants: [32, 34, 36, 38, 40, 42, 44].map((size) => ({
-      sku: `AG-APC-HS-${size}`,
-      title: `White / Size ${size}`,
-      price: "650.00",
-      stock: 40,
-      attributeValues: [
-        { attributeSlug: "colour", valueSlug: "white" },
-        { attributeSlug: "size", valueSlug: String(size) },
-      ],
-    })),
-  },
-  {
-    name: "Half Sleeve Cotton-Mix Doctor Apron",
-    slug: "half-sleeve-cotton-mix-doctor-apron",
-    categorySlug: "doctor-aprons",
-    professionSlugs: ["doctors", "students", "paramedical-ot"],
-    materialSlug: "cotton-mix",
-    fittingSlug: "regular-fit",
-    shortDescription: "Wrinkle-resistant cotton-mix half-sleeve apron built for long clinical shifts.",
-    basePrice: "480.00",
-    status: PublishStatus.PUBLISHED,
-    isFeatured: true,
-    variants: [30, 32, 34, 36, 38, 40, 42, 44, 46, 48].map((size) => ({
-      sku: `AG-ACM-HS-${size}`,
-      title: `White / Size ${size}`,
-      price: "480.00",
-      stock: 50,
-      attributeValues: [
-        { attributeSlug: "colour", valueSlug: "white" },
-        { attributeSlug: "size", valueSlug: String(size) },
-      ],
-    })),
-  },
-  {
-    name: "Half Sleeve Designer Doctor Apron",
+    name: "Regular Female Designer Apron – Half Sleeves, Touch Button",
     slug: "half-sleeve-designer-doctor-apron",
     categorySlug: "doctor-aprons",
     professionSlugs: ["doctors", "dental"],
     materialSlug: "poly-cotton",
-    fittingSlug: "slim-fit",
-    shortDescription: "Tailored Mandarin-collar designer apron with concealed placket.",
-    basePrice: "750.00",
+    fittingSlug: "ladies-fit",
+    shortDescription: "Tailored female designer half-sleeve apron with convenient touch button closure.",
+    basePrice: "520.00",
     status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
     isFeatured: true,
-    variants: [32, 34, 36, 38, 40, 42, 44].map((size) => ({
+    variants: [
+      { size: "30", price: "520.00" },
+      { size: "32", price: "520.00" },
+      { size: "34", price: "540.00" },
+      { size: "36", price: "540.00" },
+      { size: "38", price: "550.00" },
+      { size: "40", price: "550.00" },
+      { size: "42", price: "560.00" },
+      { size: "44", price: "560.00" },
+      { size: "48", price: "600.00" },
+    ].map(({ size, price }) => ({
       sku: `AG-ADS-HS-${size}`,
       title: `White / Size ${size}`,
-      price: "750.00",
-      stock: 25,
+      price,
+      stock: 30,
       attributeValues: [
         { attributeSlug: "colour", valueSlug: "white" },
-        { attributeSlug: "size", valueSlug: String(size) },
+        { attributeSlug: "size", valueSlug: size },
       ],
     })),
   },
+  // 2. Full Sleeves Female Designer Apron (32-44)
   {
-    name: "Stitched Nursing Uniform",
+    name: "Full Sleeves Female Designer Apron",
+    slug: "full-sleeves-female-designer-apron",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["doctors", "dental"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "ladies-fit",
+    shortDescription: "Full-sleeve tailored female designer apron for clinical consultations.",
+    basePrice: "530.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: [
+      { size: "32", price: "530.00" },
+      { size: "34", price: "550.00" },
+      { size: "36", price: "550.00" },
+      { size: "38", price: "560.00" },
+      { size: "40", price: "560.00" },
+      { size: "42", price: "600.00" },
+      { size: "44", price: "600.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-ADS-FS-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 30,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 3. Full Sleeves Regular Cloth Male Apron – Big Button (34-48; no 32)
+  {
+    name: "Full Sleeves Regular Cloth Male Apron – Big Button",
+    slug: "full-sleeves-regular-male-apron",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["doctors", "dental", "students"],
+    materialSlug: "cotton-mix",
+    fittingSlug: "regular-fit",
+    shortDescription: "Full-sleeve regular cloth male doctor apron with durable big button closure.",
+    basePrice: "550.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: [
+      { size: "34", price: "550.00" },
+      { size: "36", price: "550.00" },
+      { size: "38", price: "560.00" },
+      { size: "40", price: "560.00" },
+      { size: "42", price: "600.00" },
+      { size: "44", price: "600.00" },
+      { size: "46", price: "650.00" },
+      { size: "48", price: "650.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-ARM-FS-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 30,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 4. Full Sleeves Knee-Length Cotton Medico Industrial Apron
+  {
+    name: "Full Sleeves Knee-Length Cotton Medico Industrial Apron",
+    slug: "industrial-safety-coat",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["doctors", "nursing-staff", "paramedical-ot", "industrial"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "regular-fit",
+    shortDescription: "Knee-length full-sleeve cotton apron for doctors, nursing, paramedical and industrial use.",
+    basePrice: "600.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: [
+      { sku: "AG-IND-KNE-ML", title: "White / M-L", price: "600.00", sizeSlug: "m-l" },
+      { sku: "AG-IND-KNE-XLXXL", title: "White / XL-XXL", price: "650.00", sizeSlug: "xl-xxl" },
+      { sku: "AG-IND-KNE-3X4X", title: "White / XXXL-4XL", price: "700.00", sizeSlug: "xxxl-4xl" },
+    ].map(({ sku, title, price, sizeSlug }) => ({
+      sku,
+      title,
+      price,
+      stock: 30,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: sizeSlug },
+      ],
+    })),
+  },
+  // 5. Female Pure Cotton Apron – Half Sleeves (32-44)
+  {
+    name: "Female Pure Cotton Apron – Half Sleeves",
+    slug: "half-sleeve-pure-cotton-doctor-apron",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["doctors", "dental", "students"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "ladies-fit",
+    shortDescription: "100% breathable pure cotton half-sleeve female doctor apron with 3 utility pockets.",
+    basePrice: "600.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    isFeatured: true,
+    variants: [
+      { size: "32", price: "600.00" },
+      { size: "34", price: "650.00" },
+      { size: "36", price: "650.00" },
+      { size: "38", price: "680.00" },
+      { size: "40", price: "680.00" },
+      { size: "42", price: "700.00" },
+      { size: "44", price: "700.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-APC-HS-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 40,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 6. Gents Pure Cotton Apron – Half Sleeves, Big Button (32-44)
+  {
+    name: "Gents Pure Cotton Apron – Half Sleeves, Big Button",
+    slug: "gents-pure-cotton-apron-half-sleeves",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["doctors", "dental", "students"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "regular-fit",
+    shortDescription: "100% pure cotton half-sleeve gents doctor apron with big button front.",
+    basePrice: "600.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: [
+      { size: "32", price: "600.00" },
+      { size: "34", price: "650.00" },
+      { size: "36", price: "650.00" },
+      { size: "38", price: "680.00" },
+      { size: "40", price: "680.00" },
+      { size: "42", price: "700.00" },
+      { size: "44", price: "700.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-GPC-HS-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 35,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 7. Female Cotton Mix Apron – Half Sleeves (30-48)
+  {
+    name: "Female Cotton Mix Apron – Half Sleeves",
+    slug: "half-sleeve-cotton-mix-doctor-apron",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["doctors", "students", "paramedical-ot"],
+    materialSlug: "cotton-mix",
+    fittingSlug: "ladies-fit",
+    shortDescription: "Wrinkle-resistant cotton-mix half-sleeve female apron built for long clinical shifts.",
+    basePrice: "320.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    isFeatured: true,
+    variants: [
+      { size: "30", price: "320.00" },
+      { size: "32", price: "320.00" },
+      { size: "34", price: "340.00" },
+      { size: "36", price: "340.00" },
+      { size: "38", price: "360.00" },
+      { size: "40", price: "360.00" },
+      { size: "42", price: "380.00" },
+      { size: "44", price: "380.00" },
+      { size: "46", price: "400.00" },
+      { size: "48", price: "400.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-ACM-HS-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 50,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 8. Gents Cotton Mix Apron – Half Sleeves, Big Button (30-48)
+  {
+    name: "Gents Cotton Mix Apron – Half Sleeves, Big Button",
+    slug: "gents-cotton-mix-apron-half-sleeves",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["doctors", "students", "paramedical-ot"],
+    materialSlug: "cotton-mix",
+    fittingSlug: "regular-fit",
+    shortDescription: "Durable cotton-mix half-sleeve gents apron with big button closure.",
+    basePrice: "320.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: [
+      { size: "30", price: "320.00" },
+      { size: "32", price: "320.00" },
+      { size: "34", price: "340.00" },
+      { size: "36", price: "340.00" },
+      { size: "38", price: "360.00" },
+      { size: "40", price: "360.00" },
+      { size: "42", price: "380.00" },
+      { size: "44", price: "380.00" },
+      { size: "46", price: "400.00" },
+      { size: "48", price: "400.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-GCM-HS-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 45,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 9. Dental Apron – Ladies & Gents (Long Sleeves, Button)
+  {
+    name: "Dental Apron – Ladies & Gents (Long Sleeves, Button)",
+    slug: "dental-apron-long-sleeves",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["dental", "doctors"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "unisex",
+    shortDescription: "Long sleeves with button closure — uniform design for both ladies and gents dental professionals.",
+    basePrice: "610.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: [
+      { size: "36", price: "610.00" },
+      { size: "38", price: "610.00" },
+      { size: "40", price: "630.00" },
+      { size: "42", price: "650.00" },
+      { size: "44", price: "650.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-DEN-LS-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 30,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 10. Student Apron – Half Sleeves, Button
+  {
+    name: "Student Apron – Half Sleeves, Button",
+    slug: "medical-student-lab-apron",
+    categorySlug: "doctor-aprons",
+    professionSlugs: ["students"],
+    materialSlug: "cotton-mix",
+    fittingSlug: "regular-fit",
+    shortDescription: "Half-sleeve student lab apron with button closure for MBBS, nursing and allied health practicals.",
+    basePrice: "280.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: [
+      { size: "30", price: "280.00" },
+      { size: "32", price: "280.00" },
+      { size: "34", price: "300.00" },
+      { size: "36", price: "300.00" },
+      { size: "38", price: "320.00" },
+      { size: "40", price: "320.00" },
+    ].map(({ size, price }) => ({
+      sku: `AG-STU-LAB-${size}`,
+      title: `White / Size ${size}`,
+      price,
+      stock: 60,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "white" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 11. Female Nursing Uniform (Top + Salwar)
+  {
+    name: "Female Nursing Uniform (Top + Salwar)",
     slug: "stitched-nursing-uniform",
     categorySlug: "nursing-uniforms",
     professionSlugs: ["nursing-staff"],
     materialSlug: "poly-cotton",
     fittingSlug: "ladies-fit",
-    shortDescription: "Classic stitched nursing uniform set available in Camel and Clinical White.",
-    basePrice: "850.00",
+    shortDescription: "Stitched female nursing uniform Top + Salwar set in Camel and Clinical White.",
+    basePrice: "1050.00",
     status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
     isFeatured: true,
     variants: [
-      ...["S", "M", "L", "XL", "XXL"].map((sz) => ({
-        sku: `AG-NUR-CML-${sz}`,
-        title: `Camel / ${sz}`,
-        price: "850.00",
-        stock: 30,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "camel" },
-          { attributeSlug: "size", valueSlug: sz.toLowerCase() },
-        ],
-      })),
-      ...["S", "M", "L", "XL", "XXL"].map((sz) => ({
-        sku: `AG-NUR-WHT-${sz}`,
-        title: `White / ${sz}`,
-        price: "850.00",
-        stock: 30,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "white" },
-          { attributeSlug: "size", valueSlug: sz.toLowerCase() },
-        ],
-      })),
+      ...["Camel", "White"].flatMap((colour) =>
+        [
+          { label: "S/M", slug: "s-m", price: "1050.00" },
+          { label: "L-2XL", slug: "l-2xl", price: "1100.00" },
+          { label: "3XL-5XL", slug: "3xl-5xl", price: "1150.00" },
+        ].map(({ label, slug, price }) => ({
+          sku: `AG-FNUR-${colour === "Camel" ? "CML" : "WHT"}-${slug.toUpperCase()}`,
+          title: `${colour} / ${label}`,
+          price,
+          stock: 30,
+          attributeValues: [
+            { attributeSlug: "colour", valueSlug: colour.toLowerCase() },
+            { attributeSlug: "size", valueSlug: slug },
+          ],
+        }))
+      ),
     ],
   },
+  // 12. Gents Nursing Uniform – Shirt (Collar)
   {
-    name: "Scrub Suit (OT Dress)",
+    name: "Gents Nursing Uniform – Shirt (Collar)",
+    slug: "gents-nursing-uniform-shirt",
+    categorySlug: "nursing-uniforms",
+    professionSlugs: ["nursing-staff"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "regular-fit",
+    shortDescription: "Camel gents nursing collar shirt. Pair with matching Gents Nursing Pant for ₹1,710 set.",
+    basePrice: "950.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: ["34", "36", "38", "40", "42", "44"].map((size) => ({
+      sku: `AG-GNUR-SHIRT-${size}`,
+      title: `Camel / Size ${size}`,
+      price: "950.00",
+      stock: 30,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "camel" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 13. Gents Nursing Uniform – Pant
+  {
+    name: "Gents Nursing Uniform – Pant",
+    slug: "gents-nursing-uniform-pant",
+    categorySlug: "nursing-uniforms",
+    professionSlugs: ["nursing-staff"],
+    materialSlug: "poly-cotton",
+    fittingSlug: "regular-fit",
+    shortDescription: "Camel gents nursing trouser (42 inches pant length). Sold alone (₹860) or in Shirt + Pant set (₹1,710).",
+    basePrice: "860.00",
+    status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
+    variants: ["30", "32", "34", "36", "38", "40"].map((size) => ({
+      sku: `AG-GNUR-PANT-${size}`,
+      title: `Camel / Size ${size}`,
+      price: "860.00",
+      stock: 30,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "camel" },
+        { attributeSlug: "size", valueSlug: size },
+      ],
+    })),
+  },
+  // 14. Scrub Suit / OT Dress (Top + Pyjama)
+  {
+    name: "Scrub Suit / OT Dress (Top + Pyjama)",
     slug: "scrub-suit-ot-dress",
     categorySlug: "scrubs-ot-dress",
     professionSlugs: ["doctors", "paramedical-ot", "nursing-staff", "dental"],
     materialSlug: "poly-cotton",
     fittingSlug: "unisex",
-    shortDescription: "Soft poly-cotton V-neck surgical scrub top and drawstring trouser set.",
+    shortDescription: "Stitched-to-order OT scrub top and pyjama set in 5 clinical colours for Ladies and Gents.",
     basePrice: "950.00",
     status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
     isFeatured: true,
     variants: [
-      {
-        sku: "AG-SCR-NAVY-SM",
-        title: "Midnight Navy / S/M",
-        price: "950.00",
-        stock: 35,
+      { colour: "Peacock Green", colourSlug: "peacock-green", code: "PKG" },
+      { colour: "Grey", colourSlug: "grey", code: "GRY" },
+      { colour: "Blue", colourSlug: "blue", code: "BLU" },
+      { colour: "Midnight Navy", colourSlug: "midnight-navy", code: "NVY" },
+      { colour: "Wine", colourSlug: "wine", code: "WIN" },
+    ].flatMap(({ colour, colourSlug, code }) =>
+      [
+        { label: "S/M", slug: "s-m", price: "950.00", stock: 35 },
+        { label: "L/XL", slug: "l-xl", price: "1000.00", stock: 35 },
+        { label: "2XL/3XL", slug: "2xl-3xl", price: "1050.00", stock: 25 },
+        { label: "4XL/5XL", slug: "4xl-5xl", price: "1150.00", stock: 20 },
+      ].map(({ label, slug, price, stock }) => ({
+        sku: `AG-SCR-${code}-${slug.toUpperCase()}`,
+        title: `${colour} / ${label}`,
+        price,
+        stock,
         attributeValues: [
-          { attributeSlug: "colour", valueSlug: "midnight-navy" },
-          { attributeSlug: "size", valueSlug: "s-m" },
+          { attributeSlug: "colour", valueSlug: colourSlug },
+          { attributeSlug: "size", valueSlug: slug },
         ],
-      },
-      {
-        sku: "AG-SCR-NAVY-LXL",
-        title: "Midnight Navy / L/XL",
-        price: "950.00",
-        stock: 35,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "midnight-navy" },
-          { attributeSlug: "size", valueSlug: "l-xl" },
-        ],
-      },
-      {
-        sku: "AG-SCR-TEAL-SM",
-        title: "Clinical Teal / S/M",
-        price: "950.00",
-        stock: 35,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "clinical-teal" },
-          { attributeSlug: "size", valueSlug: "s-m" },
-        ],
-      },
-      {
-        sku: "AG-SCR-TEAL-LXL",
-        title: "Clinical Teal / L/XL",
-        price: "950.00",
-        stock: 35,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "clinical-teal" },
-          { attributeSlug: "size", valueSlug: "l-xl" },
-        ],
-      },
-      {
-        sku: "AG-SCR-TEAL-2X3X",
-        title: "Clinical Teal / 2XL/3XL",
-        price: "1050.00",
-        stock: 20,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "clinical-teal" },
-          { attributeSlug: "size", valueSlug: "2xl-3xl" },
-        ],
-      },
-      {
-        sku: "AG-SCR-TEAL-4X5X",
-        title: "Clinical Teal / 4XL/5XL",
-        price: "1150.00",
-        stock: 15,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "clinical-teal" },
-          { attributeSlug: "size", valueSlug: "4xl-5xl" },
-        ],
-      },
-    ],
+      }))
+    ),
   },
+  // 15. Sweater (Navy Blue only)
   {
     name: "Hospital Uniform Sweater",
     slug: "hospital-uniform-sweater",
@@ -368,53 +640,80 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     professionSlugs: ["doctors", "nursing-staff", "paramedical-ot"],
     materialSlug: "woollen-blend",
     fittingSlug: "unisex",
-    shortDescription: "Warm woollen-blend V-neck hospital uniform sweater.",
-    basePrice: "799.00",
+    shortDescription: "Navy Blue woollen-blend hospital uniform sweater for Ladies and Gents.",
+    basePrice: "1050.00",
     status: PublishStatus.PUBLISHED,
-    variants: ["S", "M", "L", "XL", "XXL"].map((sz) => ({
-      sku: `AG-SWT-NAVY-${sz}`,
-      title: `Midnight Navy / ${sz}`,
-      price: "799.00",
+    variants: [
+      { label: "S/M", slug: "s-m", price: "1050.00" },
+      { label: "L/XL", slug: "l-xl", price: "1050.00" },
+      { label: "2XL", slug: "2xl", price: "1100.00" },
+    ].map(({ label, slug, price }) => ({
+      sku: `AG-SWT-NVY-${slug.toUpperCase()}`,
+      title: `Midnight Navy / ${label}`,
+      price,
       stock: 25,
       attributeValues: [
         { attributeSlug: "colour", valueSlug: "midnight-navy" },
-        { attributeSlug: "size", valueSlug: sz.toLowerCase() },
+        { attributeSlug: "size", valueSlug: slug },
       ],
     })),
   },
+  // 16. ID Card Holder (₹25)
   {
-    name: "ID Card Lanyard with Holder",
+    name: "ID Card Holder",
+    slug: "id-card-holder",
+    categorySlug: "accessories",
+    professionSlugs: ["doctors", "nursing-staff", "paramedical-ot", "students", "industrial"],
+    materialSlug: "metal-pvc",
+    fittingSlug: "unisex",
+    shortDescription: "Protective hospital ID badge holder in White, Black, and Red.",
+    basePrice: "25.00",
+    status: PublishStatus.PUBLISHED,
+    variants: [
+      { colour: "White", colourSlug: "white", code: "WHT" },
+      { colour: "Black", colourSlug: "black", code: "BLK" },
+      { colour: "Red", colourSlug: "red", code: "RED" },
+    ].map(({ colour, colourSlug, code }) => ({
+      sku: `AG-IDH-${code}`,
+      title: `${colour} / Universal`,
+      price: "25.00",
+      stock: 250,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: colourSlug },
+        { attributeSlug: "size", valueSlug: "universal" },
+      ],
+    })),
+  },
+  // 17. ID Card Lace (₹150, customisable)
+  {
+    name: "ID Card Lace",
     slug: "id-card-lanyard-with-holder",
     categorySlug: "accessories",
     professionSlugs: ["doctors", "nursing-staff", "paramedical-ot", "students", "industrial"],
     materialSlug: "metal-pvc",
     fittingSlug: "unisex",
-    shortDescription: "Heavy-duty satin lanyard with clear vertical/horizontal ID badge holder.",
-    basePrice: "60.00",
+    shortDescription: "Hospital ID card lace available in all colours with optional custom name or logo printing.",
+    basePrice: "150.00",
     status: PublishStatus.PUBLISHED,
+    isCustomisable: true,
     variants: [
-      {
-        sku: "AG-ACC-LAN-NAVY",
-        title: "Midnight Navy / Standard",
-        price: "60.00",
-        stock: 200,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "midnight-navy" },
-          { attributeSlug: "size", valueSlug: "standard" },
-        ],
-      },
-      {
-        sku: "AG-ACC-LAN-TEAL",
-        title: "Clinical Teal / Standard",
-        price: "60.00",
-        stock: 200,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "clinical-teal" },
-          { attributeSlug: "size", valueSlug: "standard" },
-        ],
-      },
-    ],
+      { colour: "Midnight Navy", colourSlug: "midnight-navy", code: "NVY" },
+      { colour: "Clinical Teal", colourSlug: "clinical-teal", code: "TEL" },
+      { colour: "Maroon", colourSlug: "maroon", code: "MRN" },
+      { colour: "Red", colourSlug: "red", code: "RED" },
+      { colour: "Black", colourSlug: "black", code: "BLK" },
+    ].map(({ colour, colourSlug, code }) => ({
+      sku: `AG-ACC-LAN-${code}`,
+      title: `${colour} / Standard`,
+      price: "150.00",
+      stock: 200,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: colourSlug },
+        { attributeSlug: "size", valueSlug: "standard" },
+      ],
+    })),
   },
+  // 18. Custom Engraved Name Plate (Safety Pin or Magnetic +₹50)
   {
     name: "Custom Engraved Name Plate",
     slug: "custom-engraved-name-plate",
@@ -422,7 +721,7 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     professionSlugs: ["doctors", "nursing-staff", "paramedical-ot", "dental", "students"],
     materialSlug: "acrylic",
     fittingSlug: "unisex",
-    shortDescription: "Personalised medical name plate with profession-coded colour and pin, magnetic, or glass finish.",
+    shortDescription: "Profession-coded engraved name plate in Acrylic (₹150), Acrylic Coated (₹250) or Brass Coated (₹350) with Safety Pin or Magnetic (+₹50).",
     basePrice: "150.00",
     status: PublishStatus.PUBLISHED,
     isCustomisable: true,
@@ -431,7 +730,7 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     variants: [
       {
         sku: "AG-NP-STD-PIN",
-        title: "Standard Acrylic / Pin",
+        title: "Acrylic / Safety Pin",
         price: "150.00",
         stock: 500,
         attributeValues: [
@@ -441,7 +740,7 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
       },
       {
         sku: "AG-NP-STD-MAG",
-        title: "Standard Acrylic / Magnetic",
+        title: "Acrylic / Magnetic",
         price: "200.00",
         stock: 500,
         attributeValues: [
@@ -461,166 +760,106 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
       },
     ],
   },
+  // 19. Socks (₹75 per pair, White & Camel)
   {
-    name: "Full Sleeve Pure Cotton Doctor Apron",
-    slug: "full-sleeve-pure-cotton-doctor-apron",
-    categorySlug: "doctor-aprons",
-    professionSlugs: ["doctors", "dental", "students"],
+    name: "Medical Uniform Socks",
+    slug: "medical-uniform-socks",
+    categorySlug: "accessories",
+    professionSlugs: ["doctors", "nursing-staff", "paramedical-ot", "students"],
     materialSlug: "pure-cotton",
-    fittingSlug: "regular-fit",
-    shortDescription: "Full-length pure cotton lab and consultation coat with buttoned cuffs.",
-    basePrice: "720.00",
+    fittingSlug: "unisex",
+    shortDescription: "Breathable free-size uniform socks for daily hospital shifts (₹75 per pair).",
+    basePrice: "75.00",
     status: PublishStatus.PUBLISHED,
-    variants: [34, 36, 38, 40, 42, 44].map((size) => ({
-      sku: `AG-APC-FS-${size}`,
-      title: `White / Size ${size}`,
-      price: "720.00",
-      stock: 30,
+    variants: [
+      { colour: "White", colourSlug: "white", code: "WHT" },
+      { colour: "Camel", colourSlug: "camel", code: "CML" },
+    ].map(({ colour, colourSlug, code }) => ({
+      sku: `AG-SCK-${code}-FS`,
+      title: `${colour} / Free Size`,
+      price: "75.00",
+      stock: 150,
       attributeValues: [
-        { attributeSlug: "colour", valueSlug: "white" },
-        { attributeSlug: "size", valueSlug: String(size) },
+        { attributeSlug: "colour", valueSlug: colourSlug },
+        { attributeSlug: "size", valueSlug: "free-size" },
       ],
     })),
   },
-
-  // 6 "To Confirm" Products (DRAFT)
+  // 20. Female Dress Material (Uniform Cloth - 5m @ ₹150/m = ₹750)
   {
-    name: "Full Sleeve Cotton-Mix Doctor Apron",
-    slug: "full-sleeve-cotton-mix-doctor-apron",
-    categorySlug: "doctor-aprons",
-    professionSlugs: ["doctors", "students"],
-    materialSlug: "cotton-mix",
-    fittingSlug: "regular-fit",
-    shortDescription: "Cotton-mix full-sleeve doctor apron (pricing and sizes pending final confirmation).",
-    basePrice: "550.00",
-    status: PublishStatus.DRAFT,
-    variants: [
-      {
-        sku: "AG-ACM-FS-38",
-        title: "White / Size 38",
-        price: "550.00",
-        stock: 0,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "white" },
-          { attributeSlug: "size", valueSlug: "38" },
-        ],
-      },
-    ],
-  },
-  {
-    name: "Unstitched Nursing Uniform Fabric",
-    slug: "unstitched-nursing-uniform-fabric",
-    categorySlug: "nursing-uniforms",
+    name: "Female Dress Material (Uniform Cloth)",
+    slug: "female-dress-material",
+    categorySlug: "uniform-fabric",
     professionSlugs: ["nursing-staff"],
     materialSlug: "poly-cotton",
-    fittingSlug: "unisex",
-    shortDescription: "Unstitched suiting length for custom-tailored nursing uniforms.",
-    basePrice: "600.00",
-    status: PublishStatus.DRAFT,
+    fittingSlug: "ladies-fit",
+    shortDescription: "Standard 5-metre unstitched female uniform dress material (₹150/metre · ₹750 per 5m piece).",
+    basePrice: "750.00",
+    status: PublishStatus.PUBLISHED,
     variants: [
-      {
-        sku: "AG-NUR-UNST-STD",
-        title: "Camel / 3.5m Cut",
-        price: "600.00",
-        stock: 0,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "camel" },
-          { attributeSlug: "size", valueSlug: "3-5m-cut" },
-        ],
-      },
-    ],
+      { colour: "Camel", colourSlug: "camel", code: "CML" },
+      { colour: "White", colourSlug: "white", code: "WHT" },
+    ].map(({ colour, colourSlug, code }) => ({
+      sku: `AG-FAB-FEM-${code}-5M`,
+      title: `${colour} / 5m`,
+      price: "750.00",
+      stock: 40,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: colourSlug },
+        { attributeSlug: "size", valueSlug: "5m" },
+      ],
+    })),
   },
+  // 21. Gents Dress Material (Uniform Cloth - ₹250/m: 3.5m=875, 4m=1000, 5m=1250)
   {
-    name: "OT Cap & Mask Reusable Set",
-    slug: "ot-cap-mask-reusable-set",
-    categorySlug: "scrubs-ot-dress",
-    professionSlugs: ["doctors", "paramedical-ot"],
-    materialSlug: "pure-cotton",
-    fittingSlug: "unisex",
-    shortDescription: "Autoclavable cotton surgical cap and tie-back mask set.",
-    basePrice: "180.00",
-    status: PublishStatus.DRAFT,
-    variants: [
-      {
-        sku: "AG-OT-CAP-STD",
-        title: "Clinical Teal / Standard",
-        price: "180.00",
-        stock: 0,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "clinical-teal" },
-          { attributeSlug: "size", valueSlug: "standard" },
-        ],
-      },
-    ],
-  },
-  {
-    name: "Stethoscope Protective Pouch",
-    slug: "stethoscope-protective-pouch",
-    categorySlug: "accessories",
-    professionSlugs: ["doctors", "nursing-staff", "students"],
-    materialSlug: "metal-pvc",
-    fittingSlug: "unisex",
-    shortDescription: "Padded zip case for stethoscopes and pocket diagnostic tools.",
-    basePrice: "299.00",
-    status: PublishStatus.DRAFT,
-    variants: [
-      {
-        sku: "AG-ACC-STETH-BLK",
-        title: "Black / Standard",
-        price: "299.00",
-        stock: 0,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "black" },
-          { attributeSlug: "size", valueSlug: "standard" },
-        ],
-      },
-    ],
-  },
-  {
-    name: "Medical Student Lab Apron",
-    slug: "medical-student-lab-apron",
-    categorySlug: "doctor-aprons",
-    professionSlugs: ["students"],
-    materialSlug: "cotton-mix",
-    fittingSlug: "regular-fit",
-    shortDescription: "Economy student lab apron for MBBS and allied health practicals.",
-    basePrice: "399.00",
-    status: PublishStatus.DRAFT,
-    variants: [
-      {
-        sku: "AG-STU-LAB-38",
-        title: "White / Size 38",
-        price: "399.00",
-        stock: 0,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "white" },
-          { attributeSlug: "size", valueSlug: "38" },
-        ],
-      },
-    ],
-  },
-  {
-    name: "Industrial Safety Coat",
-    slug: "industrial-safety-coat",
-    categorySlug: "doctor-aprons",
-    professionSlugs: ["industrial"],
+    name: "Gents Dress Material (Uniform Cloth)",
+    slug: "gents-dress-material",
+    categorySlug: "uniform-fabric",
+    professionSlugs: ["nursing-staff", "doctors"],
     materialSlug: "poly-cotton",
     fittingSlug: "regular-fit",
-    shortDescription: "Heavy-duty poly-cotton industrial and laboratory protective coat.",
-    basePrice: "780.00",
-    status: PublishStatus.DRAFT,
+    shortDescription: "Camel gents uniform cloth at ₹250 per metre. Choose 3.5m (₹875), 4m (₹1,000), or 5m (₹1,250).",
+    basePrice: "875.00",
+    status: PublishStatus.PUBLISHED,
     variants: [
-      {
-        sku: "AG-IND-COAT-L",
-        title: "Midnight Navy / L",
-        price: "780.00",
-        stock: 0,
-        attributeValues: [
-          { attributeSlug: "colour", valueSlug: "midnight-navy" },
-          { attributeSlug: "size", valueSlug: "l" },
-        ],
-      },
-    ],
+      { sku: "AG-FAB-GNT-CML-35M", title: "Camel / 3.5m", price: "875.00", sizeSlug: "3-5m" },
+      { sku: "AG-FAB-GNT-CML-4M", title: "Camel / 4m", price: "1000.00", sizeSlug: "4m" },
+      { sku: "AG-FAB-GNT-CML-5M", title: "Camel / 5m", price: "1250.00", sizeSlug: "5m" },
+    ].map(({ sku, title, price, sizeSlug }) => ({
+      sku,
+      title,
+      price,
+      stock: 40,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: "camel" },
+        { attributeSlug: "size", valueSlug: sizeSlug },
+      ],
+    })),
+  },
+  // 22. Surgical Cap (₹75, "Buy together" on Scrub Suit page)
+  {
+    name: "Surgical Cap",
+    slug: "surgical-cap",
+    categorySlug: "scrubs-ot-dress",
+    professionSlugs: ["doctors", "paramedical-ot", "nursing-staff"],
+    materialSlug: "pure-cotton",
+    fittingSlug: "unisex",
+    shortDescription: "Lightweight breathable OT surgical cap (₹75). Ideal companion with Scrub Suit / OT Dress.",
+    basePrice: "75.00",
+    status: PublishStatus.PUBLISHED,
+    variants: [
+      { colour: "Clinical Teal", colourSlug: "clinical-teal", code: "TEL" },
+      { colour: "Midnight Navy", colourSlug: "midnight-navy", code: "NVY" },
+    ].map(({ colour, colourSlug, code }) => ({
+      sku: `AG-OT-CAP-${code}`,
+      title: `${colour} / Standard`,
+      price: "75.00",
+      stock: 100,
+      attributeValues: [
+        { attributeSlug: "colour", valueSlug: colourSlug },
+        { attributeSlug: "size", valueSlug: "standard" },
+      ],
+    })),
   },
 ];
 
@@ -899,7 +1138,9 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
       data: {
         status: BrandingStatus.PUBLISHED,
         storeName: "Anamika Garments",
-        tagline: "Precision Medical & Institutional Uniforms",
+        tagline: "Style | Comfort | Confidence",
+        logoUrl: "/images/logo-light.png",
+        faviconUrl: "/favicon.png",
         supportEmail: "orders@anamikagarments.in",
         publishedAt: new Date(),
       },
@@ -920,6 +1161,166 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
         publishedAt: new Date(),
       },
     });
+  }
+
+  // 10. Seed Testimonials, FAQs & Initial Product Reviews (for Storefront & Admin CMS/Reviews)
+  if ("testimonial" in client && client.testimonial) {
+    const existingTestimonial = await client.testimonial.findFirst();
+    if (!existingTestimonial) {
+      const seedTestimonials = [
+        {
+          authorName: "Dr. Sneha Kulkarni",
+          authorRole: "Consultant Physician",
+          institution: "Pune",
+          quote:
+            "The pure cotton half-sleeve aprons hold their crisp structure even after repeated hospital washes. Pockets are deep enough for stethoscopes and notes.",
+          rating: 5,
+          sortOrder: 1,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          authorName: "Matron Kavita Deshmukh",
+          authorRole: "Nursing Superintendent",
+          institution: "Nashik",
+          quote:
+            "We ordered 65 stitched nursing uniforms and role-coded name plates for our ward team. Consistent sizing across S to 4XL and timely GST billing.",
+          rating: 5,
+          sortOrder: 2,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          authorName: "Dr. Rohan Mehta",
+          authorRole: "Dental & Implant Clinic",
+          institution: "Mumbai",
+          quote:
+            "The OT scrub suits are breathable for 10-hour clinic days, and the brass-coated magnetic name plates look sharp without damaging coats.",
+          rating: 5,
+          sortOrder: 3,
+          status: PublishStatus.PUBLISHED,
+        },
+      ];
+      for (const item of seedTestimonials) {
+        await client.testimonial.create({ data: item });
+      }
+    }
+  }
+
+  if ("faq" in client && client.faq) {
+    const existingFaq = await client.faq.findFirst();
+    if (!existingFaq) {
+      const seedFaqs = [
+        {
+          question: "How do I choose the right size before ordering?",
+          answer:
+            "Every garment product page includes a Size Chart modal and you can also view full chest, shoulder, and length measurements on our Size Chart page. Because we have a strict no-replacement / no-return policy, please measure before placing your order.",
+          category: "Sizing & Policy",
+          sortOrder: 1,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          question: "Can I order a custom name plate with magnetic backing?",
+          answer:
+            "Yes. Our Name Plate Studio lets you choose from 11 healthcare role colours (Doctors, Matron, SN, Student, etc.), Brass Coated or Acrylic finishes, Safety Pin or Magnetic fitting, and an optional protective Glass Shield.",
+          category: "Name Plates",
+          sortOrder: 2,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          question: "Do you accept Cash on Delivery (COD)?",
+          answer:
+            "COD is available on eligible standard apparel orders depending on pincode serviceability and order limits. Personalised Name Plates are made-to-order and require prepaid payment via Razorpay.",
+          category: "Payments & COD",
+          sortOrder: 3,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          question: "How do hospitals and medical colleges place bulk orders?",
+          answer:
+            "Use our Bulk Orders page to submit your institution name, required garments, quantities, and custom logo/name embroidery needs. Our institutional desk responds with a GST-ready quotation.",
+          category: "Bulk Orders",
+          sortOrder: 4,
+          status: PublishStatus.PUBLISHED,
+        },
+      ];
+      for (const item of seedFaqs) {
+        await client.faq.create({ data: item });
+      }
+    }
+  }
+
+  if ("review" in client && client.review) {
+    const existingReview = await client.review.findFirst();
+    if (!existingReview) {
+      const reviewSeeds = [
+        {
+          slug: "half-sleeve-pure-cotton-apron",
+          authorName: "Dr. Aditya Joshi",
+          rating: 5,
+          title: "Crisp cotton feel for long OPD hours",
+          comment:
+            "Ordered size 40 after checking the size chart. Breathable pure cotton fabric and clean stitching.",
+          isVerified: true,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          slug: "scrub-suit-ot-dress",
+          authorName: "Dr. Meera Nair",
+          rating: 5,
+          title: "Great fit and colourfast material",
+          comment:
+            "The L/XL scrub set fits comfortably during 10-hour OT shifts and washes cleanly without fading.",
+          isVerified: true,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          slug: "stitched-nursing-uniform-camel",
+          authorName: "Sister Priya Shinde",
+          rating: 5,
+          title: "Neat tailoring and durable pockets",
+          comment:
+            "The camel top and salwar set is well-stitched and matches hospital dress code standards.",
+          isVerified: true,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          slug: "name-plate",
+          authorName: "Dr. Vikramaditya Rao",
+          rating: 5,
+          title: "Magnetic clasp holds firmly on coat",
+          comment:
+            "Brass-coated finish looks professional and the magnetic backing avoids pin holes on my apron.",
+          isVerified: true,
+          status: PublishStatus.PUBLISHED,
+        },
+        {
+          slug: "half-sleeve-designer-apron-toch-button",
+          authorName: "Ananya Verma",
+          rating: 4,
+          title: "Smart Toch button closure",
+          comment:
+            "Very convenient snap buttons and good pocket depth for internship rounds.",
+          isVerified: false,
+          status: PublishStatus.DRAFT,
+        },
+      ];
+
+      for (const item of reviewSeeds) {
+        const prod = await client.product.findUnique({ where: { slug: item.slug } });
+        if (prod) {
+          await client.review.create({
+            data: {
+              productId: prod.id,
+              authorName: item.authorName,
+              rating: item.rating,
+              title: item.title,
+              comment: item.comment,
+              isVerified: item.isVerified,
+              status: item.status,
+            },
+          });
+        }
+      }
+    }
   }
 }
 

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { notifyCartUpdated } from "@/lib/cart-events";
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,6 +22,7 @@ interface CartClientProps {
 }
 
 export function CartClient({ initialSummary }: CartClientProps) {
+  const router = useRouter();
   const [summary, setSummary] = useState<CartSummary>(initialSummary);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [couponInput, setCouponInput] = useState<string>(
@@ -43,6 +46,8 @@ export function CartClient({ initialSummary }: CartClientProps) {
         return;
       }
       setSummary(data);
+      notifyCartUpdated(data);
+      router.refresh();
     } catch {
       setError("Network error while updating cart.");
     } finally {
@@ -63,6 +68,8 @@ export function CartClient({ initialSummary }: CartClientProps) {
         return;
       }
       setSummary(data);
+      notifyCartUpdated(data);
+      router.refresh();
     } catch {
       setError("Network error while removing item.");
     } finally {
@@ -89,6 +96,8 @@ export function CartClient({ initialSummary }: CartClientProps) {
         return;
       }
       setSummary(data);
+      notifyCartUpdated(data);
+      router.refresh();
     } catch {
       setError("Network error while applying coupon.");
     } finally {

@@ -46,16 +46,17 @@ export default function AdminLoginPage() {
   return (
     <main className="flex min-h-screen w-full items-center justify-center overflow-x-hidden bg-brand-bg px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-brand-border bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-primary text-white">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="font-heading text-xl font-bold text-brand-primary">Admin Sign In</h1>
-            <p className="text-xs text-brand-muted">
-              Anamika Garments Staff & Operations Console
-            </p>
-          </div>
+        <div className="flex flex-col items-center text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/logo-dark.png"
+            alt="Anamika Garments"
+            className="h-16 w-auto object-contain"
+          />
+          <h1 className="mt-3 font-heading text-xl font-bold text-brand-primary">Admin Sign In</h1>
+          <p className="text-xs text-brand-muted">
+            Anamika Garments Staff &amp; Operations Console
+          </p>
         </div>
 
         {error && (

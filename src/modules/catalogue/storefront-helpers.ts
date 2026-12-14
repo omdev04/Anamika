@@ -16,6 +16,7 @@ export interface StorefrontAttributeFilters {
   sizes: Array<{ label: string; value: string }>;
   colours: Array<{ label: string; value: string }>;
   materials: Array<{ label: string; value: string }>;
+  fittings: Array<{ label: string; value: string }>;
 }
 
 /**
@@ -56,7 +57,7 @@ export async function safeGetStorefrontTaxonomies(): Promise<{
     return {
       categories: [],
       professions: [],
-      attributes: { sizes: [], colours: [], materials: [] },
+      attributes: { sizes: [], colours: [], materials: [], fittings: [] },
     };
   }
   try {
@@ -85,6 +86,7 @@ export async function safeGetStorefrontTaxonomies(): Promise<{
     const sizes: Array<{ label: string; value: string }> = [];
     const colours: Array<{ label: string; value: string }> = [];
     const materials: Array<{ label: string; value: string }> = [];
+    const fittings: Array<{ label: string; value: string }> = [];
 
     for (const av of attrValues) {
       const attrSlug = av.attribute.slug;
@@ -92,18 +94,19 @@ export async function safeGetStorefrontTaxonomies(): Promise<{
       if (attrSlug === "size") sizes.push(item);
       else if (attrSlug === "colour" || attrSlug === "color") colours.push(item);
       else if (attrSlug === "material" || attrSlug === "fabric") materials.push(item);
+      else if (attrSlug === "fitting" || attrSlug === "fit") fittings.push(item);
     }
 
     return {
       categories,
       professions,
-      attributes: { sizes, colours, materials },
+      attributes: { sizes, colours, materials, fittings },
     };
   } catch {
     return {
       categories: [],
       professions: [],
-      attributes: { sizes: [], colours: [], materials: [] },
+      attributes: { sizes: [], colours: [], materials: [], fittings: [] },
     };
   }
 }

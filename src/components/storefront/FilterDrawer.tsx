@@ -15,6 +15,7 @@ interface FilterDrawerProps {
   sizes?: FilterOption[];
   colours?: FilterOption[];
   materials?: FilterOption[];
+  fittings?: FilterOption[];
   totalCount: number;
 }
 
@@ -24,6 +25,7 @@ export function FilterDrawer({
   sizes = [],
   colours = [],
   materials = [],
+  fittings = [],
   totalCount,
 }: FilterDrawerProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -35,18 +37,12 @@ export function FilterDrawer({
     setMobileOpen(false);
   }, [pathname, searchParams]);
 
-  const currentSearch = searchParams.get("search") ?? "";
-  const [searchInput, setSearchInput] = useState(currentSearch);
-
-  useEffect(() => {
-    setSearchInput(currentSearch);
-  }, [currentSearch]);
   const currentCategory = searchParams.get("category") ?? "";
   const currentProfession = searchParams.get("profession") ?? "";
   const currentSize = searchParams.get("size") ?? "";
   const currentColour = searchParams.get("colour") ?? "";
   const currentMaterial = searchParams.get("material") ?? "";
-  const currentSort = searchParams.get("sort") ?? "newest";
+  const currentFitting = searchParams.get("fitting") ?? "";
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -65,12 +61,12 @@ export function FilterDrawer({
   };
 
   const hasActiveFilters = Boolean(
-    currentSearch ||
-      currentCategory ||
+    currentCategory ||
       currentProfession ||
       currentSize ||
       currentColour ||
-      currentMaterial
+      currentMaterial ||
+      currentFitting
   );
 
   const filterBody = (
@@ -88,56 +84,6 @@ export function FilterDrawer({
             Clear all
           </button>
         )}
-      </div>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          updateParam("search", searchInput.trim());
-        }}
-      >
-        <label
-          htmlFor="shop-search-input"
-          className="block font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted"
-        >
-          Search
-        </label>
-        <div className="mt-1.5 flex gap-2">
-          <input
-            id="shop-search-input"
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Apron, scrub, coat..."
-            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-brand-border bg-white px-3 text-sm text-brand-text focus:border-brand-secondary focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="min-h-[44px] shrink-0 rounded-xl bg-brand-primary px-3.5 font-heading text-xs font-semibold text-white transition hover:opacity-90"
-          >
-            Go
-          </button>
-        </div>
-      </form>
-
-      <div>
-        <label
-          htmlFor="shop-sort-select"
-          className="block font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted"
-        >
-          Sort By
-        </label>
-        <select
-          id="shop-sort-select"
-          value={currentSort}
-          onChange={(e) => updateParam("sort", e.target.value)}
-          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-brand-border bg-white px-3 text-sm text-brand-text focus:border-brand-secondary focus:outline-none"
-        >
-          <option value="newest">Newest Arrivals</option>
-          <option value="popular">Most Popular</option>
-          <option value="price_asc">Price: Low to High</option>
-          <option value="price_desc">Price: High to Low</option>
-        </select>
       </div>
 
       {categories.length > 0 && (
@@ -184,6 +130,33 @@ export function FilterDrawer({
                     active
                       ? "border-brand-secondary bg-brand-secondary text-white"
                       : "border-brand-border bg-white text-brand-primary hover:border-brand-secondary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {fittings.length > 0 && (
+        <div>
+          <p className="font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted">
+            Fit / Style
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {fittings.map((opt) => {
+              const active = currentFitting === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => updateParam("fitting", active ? "" : opt.value)}
+                  className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold transition ${
+                    active
+                      ? "border-brand-primary bg-brand-primary text-white"
+                      : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
                   }`}
                 >
                   {opt.label}

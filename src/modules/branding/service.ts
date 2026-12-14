@@ -22,8 +22,8 @@ export interface StoreBrandingData {
 export const DEFAULT_BRANDING: StoreBrandingData = {
   storeName: "Anamika Garments",
   tagline: "Style | Comfort | Confidence",
-  logoUrl: null,
-  faviconUrl: null,
+  logoUrl: "/images/logo-light.png",
+  faviconUrl: "/favicon.png",
   supportEmail: "support@anamikagarments.in",
   supportPhone: "+91 98765 43210",
   whatsappNumber: "919876543210",

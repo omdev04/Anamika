@@ -6,7 +6,7 @@ import { validateAndSanitizeUpload, type UploadKind } from "@/lib/upload-validat
 import { requirePermission } from "@/modules/auth/rbac";
 import { authErrorResponse, requireAuth } from "@/modules/auth/session";
 
-const ALLOWED_UPLOAD_KINDS = new Set<UploadKind>(["logo", "favicon", "product"]);
+const ALLOWED_UPLOAD_KINDS = new Set<UploadKind>(["logo", "favicon", "product", "banner"]);
 
 export async function POST(req: Request): Promise<NextResponse> {
   try {
@@ -22,12 +22,15 @@ export async function POST(req: Request): Promise<NextResponse> {
     const rawKind = String(formData.get("kind") ?? "logo").trim().toLowerCase() as UploadKind;
     if (!ALLOWED_UPLOAD_KINDS.has(rawKind)) {
       return NextResponse.json(
-        { error: "Upload kind must be 'logo', 'favicon', or 'product'" },
+        { error: "Upload kind must be 'logo', 'favicon', 'product', or 'banner'" },
         { status: 400 }
       );
     }
 
-    requirePermission(user, rawKind === "product" ? "products:write" : "branding:write");
+    requirePermission(
+      user,
+      rawKind === "product" ? "products:write" : rawKind === "banner" ? "cms:write" : "branding:write"
+    );
 
     const fileEntry = formData.get("file");
     if (!(fileEntry instanceof File)) {
@@ -48,14 +51,15 @@ export async function POST(req: Request): Promise<NextResponse> {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const key = `${rawKind === "product" ? "products" : "branding"}/${rawKind}-${Date.now()}-${crypto.randomUUID()}.${validation.ext}`;
+    const folder = rawKind === "product" ? "products" : rawKind === "banner" ? "banners" : "branding";
+    const key = `${folder}/${rawKind}-${Date.now()}-${crypto.randomUUID()}.${validation.ext}`;
     const stored = await storageAdapter.putObject(
       key,
       validation.buffer,
       validation.contentType
     );
 
-    if (rawKind !== "product") {
+    if (rawKind !== "product" && rawKind !== "banner") {
       await prisma.brandingChangeLog
         .create({
           data: {

@@ -3,25 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: #0B1F3A;
-  --color-secondary: #0F766E;
-  --color-accent: #E07A5F;
-  --color-primary-button: #0F766E;
+  --color-primary: #7A1741;
+  --color-secondary: #9B2B57;
+  --color-accent: #B87324;
+  --color-primary-button: #7A1741;
   --color-button-text: #FFFFFF;
-  --color-bg: #FAFAF7;
-  --color-surface-mint: #E6F4F1;
-  --color-text: #1F2937;
-  --color-muted-text: #4B5568;
-  --color-border: #D9E5E2;
-  --color-header-bg: #0B1F3A;
-  --color-footer-bg: #0B1F3A;
+  --color-bg: #FCF8F5;
+  --color-surface-mint: #F4ECE6;
+  --color-text: #24141B;
+  --color-muted-text: #6B4D59;
+  --color-border: #E5D6CE;
+  --color-header-bg: #5E1031;
+  --color-footer-bg: #460B24;
 }
 
 @layer base {
   html {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: var(--font-lato), sans-serif;
+    font-family: var(--font-inter), sans-serif;
   }
 
   body {
@@ -37,7 +37,7 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-poppins), sans-serif;
+    font-family: var(--font-inter), sans-serif;
     color: var(--color-primary);
   }
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, Clock, PackageCheck, ShieldAlert } from "lucide-react";
 import { formatInr } from "@/components/storefront/ProductCard";
+import { PurchaseTracker } from "@/components/analytics/TrackingScripts";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/modules/auth/session";
 import { POLICY_NOTICE, verifyOrderAccessToken } from "@/modules/checkout/service";
@@ -125,6 +126,12 @@ export default async function OrderSuccessPage({
           <h1 className="mt-3 font-heading text-2xl font-bold text-brand-primary sm:text-3xl">
             {isPaid || isCod ? "Thank You for Your Order!" : "Order Received"}
           </h1>
+          {(isPaid || isCod) && (
+            <PurchaseTracker
+              orderNumber={order.orderNumber}
+              totalAmount={Number(order.grandTotal)}
+            />
+          )}
 
           <p className="mt-2 text-sm text-brand-muted">
             Order Number:{" "}

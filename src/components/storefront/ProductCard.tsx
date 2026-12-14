@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
+import { getProductFallbackImage } from "@/modules/catalogue/fallback-image";
 
 export interface ProductCardItem {
   id: string;
@@ -53,6 +54,14 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
 
   const primaryImage = product.images?.[0];
   const categoryName = product.categories?.[0]?.category.name;
+  const categorySlug = product.categories?.[0]?.category.slug;
+  const displayImageUrl =
+    primaryImage?.url ||
+    getProductFallbackImage({
+      categorySlug,
+      categoryName,
+      productName: product.name,
+    });
 
   const hasVariants = (product.variants?.length ?? 0) > 0;
   const isInStock = !hasVariants
@@ -70,23 +79,12 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
         href={`/product/${product.slug}`}
         className="relative aspect-[4/5] w-full overflow-hidden bg-brand-mint/40"
       >
-        {primaryImage?.url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={primaryImage.url}
-            alt={primaryImage.altText || product.name}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-brand-primary/60">
-            <span className="rounded-full bg-white px-3 py-1 font-heading text-xs font-semibold uppercase tracking-wider text-brand-secondary">
-              {categoryName || "Anamika Apparel"}
-            </span>
-            <span className="font-heading text-sm font-semibold text-brand-primary">
-              {product.name}
-            </span>
-          </div>
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={displayImageUrl}
+          alt={primaryImage?.altText || product.name}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+        />
 
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {hasDiscount && (

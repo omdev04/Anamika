@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
+import { ContactFormClient } from "@/components/storefront/ContactFormClient";
 
 export const dynamic = "force-dynamic";
 
@@ -108,6 +109,39 @@ export default async function ContactPage() {
           >
             Send Bulk Quote Request via WhatsApp
           </a>
+        </div>
+      </div>
+
+      {/* Contact Form & Google Map */}
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-brand-border bg-white p-6">
+          <h2 className="font-heading text-lg font-bold text-brand-primary">
+            Send Us a Message
+          </h2>
+          <p className="mt-1 mb-5 text-xs text-brand-muted">
+            Have a question about sizing, custom embroidery, or order status? Write to us directly.
+          </p>
+          <ContactFormClient />
+        </div>
+
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-brand-border bg-white">
+          <div className="border-b border-brand-border px-6 py-4">
+            <h2 className="font-heading text-lg font-bold text-brand-primary">
+              Store Location (Pune)
+            </h2>
+            <p className="mt-0.5 text-xs text-brand-muted">
+              {branding.address || "Pune, Maharashtra, India"}
+            </p>
+          </div>
+          <iframe
+            title="Anamika Garments Pune Location Map"
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(
+              branding.address || "Pune, Maharashtra, India"
+            )}&t=&z=13&ie=UTF8&iwloc=&output=embed`}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            className="min-h-[300px] w-full flex-1 border-0"
+          />
         </div>
       </div>
     </div>

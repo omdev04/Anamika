@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { CatalogueToolbar } from "@/components/storefront/CatalogueToolbar";
 import { FilterDrawer } from "@/components/storefront/FilterDrawer";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { StorefrontPagination } from "@/components/storefront/StorefrontPagination";
 import type { StorefrontSort } from "@/modules/catalogue/service";
 import {
-  buildPaginationHref,
   pickQueryParam,
   safeGetStorefrontTaxonomies,
   safeQueryStorefrontProducts,
@@ -32,6 +33,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const size = pickQueryParam(params.size);
   const colour = pickQueryParam(params.colour);
   const material = pickQueryParam(params.material);
+  const fitting = pickQueryParam(params.fitting);
   const sort = (pickQueryParam(params.sort) as StorefrontSort | undefined) ?? "newest";
   const page = Math.max(1, Number(pickQueryParam(params.page) ?? "1") || 1);
 
@@ -43,9 +45,10 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       size,
       colour,
       material,
+      fitting,
       sort,
       page,
-      pageSize: 16,
+      pageSize: 12,
     }),
     safeGetStorefrontTaxonomies(),
   ]);
@@ -66,6 +69,38 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           </Link>{" "}
           before ordering.
         </p>
+
+        {/* Quick Product Type / Category Selector */}
+        {taxonomies.categories.length > 0 && (
+          <div className="mt-5 flex flex-wrap gap-2" aria-label="Product Types">
+            <Link
+              href="/shop"
+              className={`inline-flex min-h-[38px] items-center rounded-full border px-4 font-heading text-xs font-semibold transition ${
+                !categorySlug
+                  ? "border-brand-primary bg-brand-primary text-white"
+                  : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
+              }`}
+            >
+              All Types
+            </Link>
+            {taxonomies.categories.map((cat) => {
+              const active = categorySlug === cat.slug;
+              return (
+                <Link
+                  key={cat.slug}
+                  href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                  className={`inline-flex min-h-[38px] items-center rounded-full border px-4 font-heading text-xs font-semibold transition ${
+                    active
+                      ? "border-brand-primary bg-brand-primary text-white"
+                      : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -76,16 +111,15 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             sizes={taxonomies.attributes.sizes}
             colours={taxonomies.attributes.colours}
             materials={taxonomies.attributes.materials}
+            fittings={taxonomies.attributes.fittings}
             totalCount={result.total}
           />
         </Suspense>
 
         <div className="min-w-0 flex-1">
-          <div className="mb-4 hidden items-center justify-between lg:flex">
-            <p className="font-mono text-xs text-brand-muted">
-              Showing {result.items.length} of {result.total} products
-            </p>
-          </div>
+          <Suspense fallback={<div className="mb-5 h-16 w-full rounded-2xl bg-white" />}>
+            <CatalogueToolbar shownCount={result.items.length} totalCount={result.total} />
+          </Suspense>
 
           {result.items.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -119,29 +153,14 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             </div>
           )}
 
-          {result.totalPages > 1 && (
-            <div className="mt-8 flex items-center justify-center gap-3">
-              {page > 1 && (
-                <Link
-                  href={buildPaginationHref("/shop", params, page - 1)}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
-                >
-                  Previous
-                </Link>
-              )}
-              <span className="font-mono text-xs text-brand-muted">
-                Page {result.page} of {result.totalPages}
-              </span>
-              {page < result.totalPages && (
-                <Link
-                  href={buildPaginationHref("/shop", params, page + 1)}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
-                >
-                  Next
-                </Link>
-              )}
-            </div>
-          )}
+          <StorefrontPagination
+            basePath="/shop"
+            queryParams={params}
+            page={result.page}
+            totalPages={result.totalPages}
+            total={result.total}
+            pageSize={result.pageSize}
+          />
         </div>
       </div>
     </div>

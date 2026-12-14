@@ -150,9 +150,9 @@ describe("MySQL Prisma Schema & Client", () => {
     await seedDatabase(mockClient);
 
     expect(roleUpsert).toHaveBeenCalledTimes(6);
-    expect(categoryUpsert).toHaveBeenCalledTimes(6);
+    expect(categoryUpsert).toHaveBeenCalledTimes(7);
     expect(professionUpsert).toHaveBeenCalledTimes(6);
-    expect(productUpsert).toHaveBeenCalledTimes(15);
+    expect(productUpsert).toHaveBeenCalledTimes(22);
 
     const variantCount = productVariantUpsert.mock.calls.length;
     expect(variantCount).toBeGreaterThan(15);
@@ -171,10 +171,10 @@ describe("MySQL Prisma Schema & Client", () => {
     const productStatuses = productUpsert.mock.calls.map(
       (call) => (call[0] as { create: { status: string } }).create.status
     );
-    expect(productStatuses.filter((s) => s === "PUBLISHED")).toHaveLength(9);
-    expect(productStatuses.filter((s) => s === "DRAFT")).toHaveLength(6);
+    expect(productStatuses.filter((s) => s === "PUBLISHED")).toHaveLength(22);
+    expect(productStatuses.filter((s) => s === "DRAFT")).toHaveLength(0);
 
-    expect(NAMEPLATE_CATEGORY_MAPPINGS).toHaveLength(11);
+    expect(NAMEPLATE_CATEGORY_MAPPINGS).toHaveLength(13);
     expect(storeBrandingCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "PUBLISHED", storeName: "Anamika Garments" }),

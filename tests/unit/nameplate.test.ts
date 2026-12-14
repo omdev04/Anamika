@@ -44,10 +44,13 @@ describe("Name Plate Personalisation & Surcharge Engine", () => {
       ["SN", "Blue"],
       ["LHV/ANM", "Green"],
       ["Student", "White"],
+      ["Scientific Officer", "Clinical Teal"],
+      ["Pharmacist", "Midnight Navy"],
     ];
 
-    it("defines all 11 Blueprint Section 6.1 category-to-colour mappings in DEFAULT_NAMEPLATE_CONFIG", () => {
-      expect(DEFAULT_NAMEPLATE_CONFIG.categories).toHaveLength(11);
+    it("defines all 13 v2.0 category-to-colour mappings in DEFAULT_NAMEPLATE_CONFIG", () => {
+      expect(DEFAULT_NAMEPLATE_CONFIG.categories).toHaveLength(13);
+      expect(DEFAULT_NAMEPLATE_CONFIG.fittings["Magnetic"]).toBe(50);
       expect(DEFAULT_NAMEPLATE_CONFIG.maxNameLength).toBe(35);
       expect(DEFAULT_NAMEPLATE_CONFIG.maxDesignationLength).toBe(30);
       expect(DEFAULT_NAMEPLATE_CONFIG.codAllowed).toBe(false);
@@ -278,7 +281,7 @@ describe("Name Plate Personalisation & Surcharge Engine", () => {
       });
       expect(config.fittings["Magnetic"]).toBe(110);
       expect(config.glassShieldSurcharge).toBe(65);
-      expect(config.categories).toHaveLength(11);
+      expect(config.categories).toHaveLength(13);
       expect(config.materials["Brass Coated"]).toBe(350);
     });
 

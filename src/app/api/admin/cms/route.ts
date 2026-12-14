@@ -166,3 +166,81 @@ export async function POST(req: Request): Promise<NextResponse> {
     throw error;
   }
 }
+
+const bannerUpdateSchema = bannerSchema.extend({
+  id: z.string().trim().min(1),
+});
+
+export async function PATCH(req: Request): Promise<NextResponse> {
+  try {
+    const user = await requireAuth(req);
+    requirePermission(user, "cms:write");
+
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request body" }, { status: 400 });
+    }
+
+    const parsed = bannerUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Invalid banner update payload" },
+        { status: 400 }
+      );
+    }
+
+    const data = parsed.data;
+    const banner = await prisma.banner.update({
+      where: { id: data.id },
+      data: {
+        title: data.title,
+        subtitle: data.subtitle ?? null,
+        imageUrl: data.imageUrl,
+        ctaLabel: data.ctaLabel ?? null,
+        ctaUrl: data.ctaUrl ?? null,
+        placement: data.placement,
+        sortOrder: data.sortOrder,
+        status: data.status,
+      },
+    });
+
+    return NextResponse.json({ item: banner });
+  } catch (error) {
+    const authRes = authErrorResponse(error);
+    if (authRes) return authRes;
+    throw error;
+  }
+}
+
+export async function DELETE(req: Request): Promise<NextResponse> {
+  try {
+    const user = await requireAuth(req);
+    requirePermission(user, "cms:write");
+
+    const url = new URL(req.url);
+    const entity = url.searchParams.get("entity")?.toUpperCase();
+    const id = url.searchParams.get("id")?.trim();
+
+    if (!id || !entity) {
+      return NextResponse.json({ error: "entity and id query params are required" }, { status: 400 });
+    }
+
+    if (entity === "BANNER") {
+      await prisma.banner.delete({ where: { id } });
+    } else if (entity === "FAQ") {
+      await prisma.faq.delete({ where: { id } });
+    } else if (entity === "TESTIMONIAL") {
+      await prisma.testimonial.delete({ where: { id } });
+    } else {
+      return NextResponse.json({ error: "Unsupported entity" }, { status: 400 });
+    }
+
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    const authRes = authErrorResponse(error);
+    if (authRes) return authRes;
+    throw error;
+  }
+}

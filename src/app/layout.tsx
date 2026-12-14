@@ -1,27 +1,21 @@
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
-import { Lato, Poppins, Spline_Sans_Mono } from "next/font/google";
+import { Inter, Spline_Sans_Mono } from "next/font/google";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
+import { TrackingScripts } from "@/components/analytics/TrackingScripts";
 import "./globals.css";
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-  display: "swap",
-});
-
-const lato = Lato({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-lato",
-  display: "swap",
-});
 
 const splineSansMono = Spline_Sans_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-spline-sans-mono",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -49,9 +43,10 @@ export default async function RootLayout({
     <html
       lang="en"
       style={themeStyle}
-      className={`${poppins.variable} ${lato.variable} ${splineSansMono.variable}`}
+      className={`${inter.variable} ${splineSansMono.variable}`}
     >
       <body className="min-h-screen bg-brand-bg font-sans text-brand-text antialiased">
+        <TrackingScripts />
         {children}
       </body>
     </html>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { CatalogueToolbar } from "@/components/storefront/CatalogueToolbar";
 import { FilterDrawer } from "@/components/storefront/FilterDrawer";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { StorefrontPagination } from "@/components/storefront/StorefrontPagination";
 import type { StorefrontSort } from "@/modules/catalogue/service";
 import {
-  buildPaginationHref,
   pickQueryParam,
   safeGetStorefrontTaxonomies,
   safeQueryStorefrontProducts,
@@ -55,9 +56,10 @@ export default async function CategoryPage({
       size: pickQueryParam(query.size),
       colour: pickQueryParam(query.colour),
       material: pickQueryParam(query.material),
+      fitting: pickQueryParam(query.fitting),
       sort,
       page,
-      pageSize: 16,
+      pageSize: 12,
     }),
   ]);
 
@@ -95,11 +97,16 @@ export default async function CategoryPage({
             sizes={taxonomies.attributes.sizes}
             colours={taxonomies.attributes.colours}
             materials={taxonomies.attributes.materials}
+            fittings={taxonomies.attributes.fittings}
             totalCount={result.total}
           />
         </Suspense>
 
         <div className="min-w-0 flex-1">
+          <Suspense fallback={<div className="mb-5 h-16 w-full rounded-2xl bg-white" />}>
+            <CatalogueToolbar shownCount={result.items.length} totalCount={result.total} />
+          </Suspense>
+
           {result.items.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {result.items.map((product) => (
@@ -123,29 +130,14 @@ export default async function CategoryPage({
             </div>
           )}
 
-          {result.totalPages > 1 && (
-            <div className="mt-8 flex items-center justify-center gap-3">
-              {page > 1 && (
-                <Link
-                  href={buildPaginationHref(`/category/${slug}`, query, page - 1)}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
-                >
-                  Previous
-                </Link>
-              )}
-              <span className="font-mono text-xs text-brand-muted">
-                Page {result.page} of {result.totalPages}
-              </span>
-              {page < result.totalPages && (
-                <Link
-                  href={buildPaginationHref(`/category/${slug}`, query, page + 1)}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
-                >
-                  Next
-                </Link>
-              )}
-            </div>
-          )}
+          <StorefrontPagination
+            basePath={`/category/${slug}`}
+            queryParams={query}
+            page={result.page}
+            totalPages={result.totalPages}
+            total={result.total}
+            pageSize={result.pageSize}
+          />
         </div>
       </div>
     </div>

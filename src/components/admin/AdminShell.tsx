@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileText,
   FolderTree,
+  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -154,7 +155,7 @@ export function AdminShell({
   }
 
   const renderNavLinks = (onNavigate?: () => void) => (
-    <div className="space-y-5">
+    <div className="space-y-4 lg:space-y-2.5">
       {NAV_GROUPS.map((group) => {
         const visibleItems = group.items.filter(isNavVisible);
         if (visibleItems.length === 0) return null;
@@ -163,7 +164,7 @@ export function AdminShell({
             <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
               {group.title}
             </p>
-            <ul className="mt-1.5 space-y-1">
+            <ul className="mt-1 space-y-0.5">
               {visibleItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
@@ -172,9 +173,9 @@ export function AdminShell({
                     <Link
                       href={item.href}
                       onClick={onNavigate}
-                      className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition lg:min-h-[38px] lg:text-[14px] ${
                         active
-                          ? "bg-brand-primary text-white shadow-sm"
+                          ? "bg-brand-primary font-semibold text-white shadow-sm"
                           : "text-brand-text hover:bg-brand-mint hover:text-brand-primary"
                       }`}
                     >
@@ -192,18 +193,20 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-brand-bg text-brand-text">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-brand-border lg:bg-white">
-        <div className="flex h-16 items-center gap-3 border-b border-brand-border px-5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-primary font-heading text-xs font-bold text-white">
-            AG
-          </span>
+    <div className="flex min-h-screen w-full overflow-x-clip bg-brand-bg font-[family-name:var(--font-inter)] text-[15px] leading-relaxed text-brand-text antialiased">
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-brand-border lg:bg-white">
+        <div className="flex h-16 items-center gap-3 border-b border-brand-border px-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/logo-dark.png"
+            alt={branding.storeName}
+            className="h-10 w-auto shrink-0 object-contain"
+          />
           <div className="min-w-0">
-            <p className="truncate font-heading text-sm font-bold text-brand-primary">
-              {branding.storeName}
+            <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
+              Admin Console
             </p>
-            <p className="truncate text-[11px] text-brand-muted">Admin Console</p>
           </div>
         </div>
         <nav aria-label="Admin Navigation" className="flex-1 overflow-y-auto px-3 py-4">
@@ -224,7 +227,7 @@ export function AdminShell({
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm"
             aria-hidden="true"
             onClick={() => setDrawerOpen(false)}
           />
@@ -234,11 +237,16 @@ export function AdminShell({
             className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-2xl"
           >
             <div className="flex h-16 items-center justify-between border-b border-brand-border px-4">
-              <div className="min-w-0">
-                <p className="truncate font-heading text-sm font-bold text-brand-primary">
-                  {branding.storeName}
+              <div className="flex min-w-0 items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/logo-dark.png"
+                  alt={branding.storeName}
+                  className="h-9 w-auto shrink-0 object-contain"
+                />
+                <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
+                  Admin
                 </p>
-                <p className="text-[11px] text-brand-muted">Admin Navigation</p>
               </div>
               <button
                 type="button"
@@ -268,8 +276,8 @@ export function AdminShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-brand-border bg-white/95 backdrop-blur">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+        <header className="sticky top-0 z-30 border-b border-brand-border bg-white shadow-xs">
           <div className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
@@ -353,6 +361,22 @@ export function AdminShell({
             children
           )}
         </main>
+
+        <footer className="mt-auto border-t border-brand-border bg-white px-4 py-3 text-center text-xs text-brand-muted sm:px-6">
+          <span className="inline-flex flex-wrap items-center justify-center gap-1">
+            <span>Created by</span>
+            <span>× Digimark with</span>
+            <a
+              href="https://codozent.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-brand-primary underline decoration-brand-primary/30 underline-offset-2 transition hover:text-brand-secondary"
+            >
+              Codozent
+            </a>
+            <Heart className="h-3.5 w-3.5 fill-brand-primary text-brand-primary" aria-label="love" />
+          </span>
+        </footer>
       </div>
     </div>
   );

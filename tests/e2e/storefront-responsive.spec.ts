@@ -19,7 +19,7 @@ test.describe("Storefront mobile-first responsiveness", () => {
 
   test("mobile nav drawer opens and closes on 375px viewport", async ({ page, viewport }) => {
     test.skip(!viewport || viewport.width >= 1024, "Mobile/tablet drawer test");
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "networkidle" });
 
     const menuToggle = page.getByTestId("mobile-menu-toggle");
     await expect(menuToggle).toBeVisible();
@@ -36,7 +36,7 @@ test.describe("Storefront mobile-first responsiveness", () => {
 
   test("mobile filter drawer opens on /shop", async ({ page, viewport }) => {
     test.skip(!viewport || viewport.width >= 1024, "Mobile/tablet filter drawer test");
-    await page.goto("/shop", { waitUntil: "domcontentloaded" });
+    await page.goto("/shop", { waitUntil: "networkidle" });
 
     const filterToggle = page.getByTestId("mobile-filter-toggle");
     await expect(filterToggle).toBeVisible();

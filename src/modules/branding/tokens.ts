@@ -42,18 +42,18 @@ export const themeTokensSchema = z
   .strict();
 
 export const DEFAULT_THEME_TOKENS: ThemeTokens = {
-  primary: "#0B1F3A",
-  secondary: "#0F766E",
-  accent: "#E07A5F",
-  primaryButton: "#0F766E",
+  primary: "#7A1741",
+  secondary: "#9B2B57",
+  accent: "#B87324",
+  primaryButton: "#7A1741",
   buttonText: "#FFFFFF",
-  pageBg: "#FAFAF7",
-  surfaceBg: "#E6F4F1",
-  bodyText: "#1F2937",
-  mutedText: "#4B5568",
-  border: "#D9E5E2",
-  headerBg: "#0B1F3A",
-  footerBg: "#0B1F3A",
+  pageBg: "#FCF8F5",
+  surfaceBg: "#F4ECE6",
+  bodyText: "#24141B",
+  mutedText: "#6B4D59",
+  border: "#E5D6CE",
+  headerBg: "#5E1031",
+  footerBg: "#460B24",
 };
 
 export const TOKEN_TO_CSS_VAR: Record<ThemeTokenKey, `--color-${string}`> = {

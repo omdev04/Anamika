@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { getProductDetailBySlug } from "@/modules/catalogue/service";
+import { getProductFallbackImage } from "@/modules/catalogue/fallback-image";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { ProductReviewsSection } from "@/components/storefront/ProductReviewsSection";
 import {
   VariantSelector,
   type ProductVariantOption,
@@ -50,13 +52,22 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [product, { branding }] = await Promise.all([
+  const [product, { branding }, surgicalCapProduct] = await Promise.all([
     safeGetProduct(slug),
     getPublishedThemeAndBranding(),
+    slug === "scrub-suit-ot-dress" ? safeGetProduct("surgical-cap") : Promise.resolve(null),
   ]);
 
   if (!product) {
-    return (
+    const surgicalCapCrossSell =
+    surgicalCapProduct?.variants[0]
+      ? {
+          variantId: surgicalCapProduct.variants[0].id,
+          price: Number(surgicalCapProduct.variants[0].price),
+        }
+      : null;
+
+  return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
         <span className="rounded-full bg-brand-mint px-4 py-1 font-heading text-xs font-semibold uppercase tracking-wider text-brand-secondary">
           Catalogue Notice
@@ -141,6 +152,14 @@ export default async function ProductDetailPage({
     },
   };
 
+  const surgicalCapCrossSell =
+    surgicalCapProduct?.variants[0]
+      ? {
+          variantId: surgicalCapProduct.variants[0].id,
+          price: Number(surgicalCapProduct.variants[0].price),
+        }
+      : null;
+
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 md:pb-14 lg:px-8">
       <script
@@ -174,23 +193,19 @@ export default async function ProductDetailPage({
         {/* Image Gallery */}
         <div className="lg:col-span-6">
           <div className="aspect-[4/5] overflow-hidden rounded-3xl border border-brand-border bg-brand-mint/35">
-            {primaryImage?.url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={primaryImage.url}
-                alt={primaryImage.altText || product.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center">
-                <span className="rounded-full bg-white px-4 py-1 font-heading text-xs font-semibold uppercase tracking-wider text-brand-secondary">
-                  {primaryCategory?.name || branding.storeName}
-                </span>
-                <p className="mt-3 font-heading text-xl font-bold text-brand-primary">
-                  {product.name}
-                </p>
-              </div>
-            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={
+                primaryImage?.url ||
+                getProductFallbackImage({
+                  categorySlug: primaryCategory?.slug,
+                  categoryName: primaryCategory?.name,
+                  productName: product.name,
+                })
+              }
+              alt={primaryImage?.altText || product.name}
+              className="h-full w-full object-cover"
+            />
           </div>
 
           {product.images.length > 1 && (
@@ -234,11 +249,14 @@ export default async function ProductDetailPage({
           <div className="mt-6">
             <VariantSelector
               productName={product.name}
+              productSlug={product.slug}
+              categorySlug={primaryCategory?.slug ?? ""}
               basePrice={basePrice}
               compareAtPrice={compareAtPrice}
               isCustomisable={product.isCustomisable}
               whatsappNumber={branding.whatsappNumber}
               sizeChart={product.sizeChart}
+              surgicalCapCrossSell={surgicalCapCrossSell}
               attributeGroups={attributeGroups}
               variants={variants}
             />
@@ -287,6 +305,21 @@ export default async function ProductDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Product Reviews */}
+      <ProductReviewsSection
+        productId={product.id}
+        productName={product.name}
+        initialReviews={product.approvedReviews.map((r) => ({
+          id: r.id,
+          authorName: r.authorName,
+          rating: r.rating,
+          title: r.title,
+          comment: r.comment,
+          isVerified: r.isVerified,
+          createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+        }))}
+      />
 
       {/* Related Products */}
       {product.relatedProducts.length > 0 && (

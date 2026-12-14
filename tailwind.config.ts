@@ -32,8 +32,8 @@ const config: Config = {
         charcoal: "var(--color-text)",
       },
       fontFamily: {
-        sans: ["var(--font-lato)", "Lato", "sans-serif"],
-        heading: ["var(--font-poppins)", "Poppins", "sans-serif"],
+        sans: ["var(--font-inter)", "Inter", "sans-serif"],
+        heading: ["var(--font-inter)", "Inter", "sans-serif"],
         mono: ["var(--font-spline-sans-mono)", "Spline Sans Mono", "monospace"],
       },
       borderRadius: {

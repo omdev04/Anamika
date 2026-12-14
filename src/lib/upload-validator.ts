@@ -1,4 +1,4 @@
-export type UploadKind = "logo" | "favicon" | "product";
+export type UploadKind = "logo" | "favicon" | "product" | "banner";
 
 export interface ValidateUploadInput {
   buffer: Buffer;
@@ -17,12 +17,14 @@ const MAX_BYTES_BY_KIND: Record<UploadKind, number> = {
   logo: 2 * 1024 * 1024,
   favicon: 2 * 1024 * 1024,
   product: 5 * 1024 * 1024,
+  banner: 5 * 1024 * 1024,
 };
 
 const ALLOWED_FORMATS_BY_KIND: Record<UploadKind, ReadonlySet<DetectedFormat>> = {
   logo: new Set<DetectedFormat>(["png", "webp", "svg"]),
   favicon: new Set<DetectedFormat>(["png", "webp", "svg", "ico"]),
   product: new Set<DetectedFormat>(["png", "webp", "jpeg"]),
+  banner: new Set<DetectedFormat>(["png", "webp", "jpeg"]),
 };
 
 const FORMAT_METADATA: Record<

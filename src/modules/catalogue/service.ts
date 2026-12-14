@@ -10,6 +10,7 @@ export interface ProductQueryFilters {
   size?: string;
   colour?: string;
   material?: string;
+  fitting?: string;
   minPrice?: number;
   maxPrice?: number;
   sort?: StorefrontSort;
@@ -196,6 +197,10 @@ export function buildStorefrontProductWhere(
 
   if (filters.material?.trim()) {
     andConditions.push(buildAttributeFilterCondition(["material", "fabric"], filters.material));
+  }
+
+  if (filters.fitting?.trim()) {
+    andConditions.push(buildAttributeFilterCondition(["fitting", "fit"], filters.fitting));
   }
 
   const where: Prisma.ProductWhereInput = {

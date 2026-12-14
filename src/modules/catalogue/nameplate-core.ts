@@ -51,6 +51,8 @@ export const DEFAULT_NAMEPLATE_CONFIG: NamePlateConfig = {
     { category: "SN", colourName: "Blue", colourHex: "#1D4ED8", textHex: "#FFFFFF" },
     { category: "LHV/ANM", colourName: "Green", colourHex: "#15803D", textHex: "#FFFFFF" },
     { category: "Student", colourName: "White", colourHex: "#FFFFFF", textHex: "#111827" },
+    { category: "Scientific Officer", colourName: "Clinical Teal", colourHex: "#0F766E", textHex: "#FFFFFF" },
+    { category: "Pharmacist", colourName: "Midnight Navy", colourHex: "#0B1F3A", textHex: "#FFFFFF" },
   ],
   materials: {
     "Brass Coated": 350,
@@ -59,7 +61,7 @@ export const DEFAULT_NAMEPLATE_CONFIG: NamePlateConfig = {
   },
   fittings: {
     "Safety Pin": 0,
-    Magnetic: 80,
+    Magnetic: 50,
   },
   glassShieldSurcharge: 50,
   maxNameLength: 35,

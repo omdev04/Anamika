@@ -26,7 +26,12 @@ export default async function AdminCmsPage() {
       initialData.banners = banners.map((b) => ({
         id: b.id,
         title: b.title,
+        subtitle: b.subtitle,
+        imageUrl: b.imageUrl,
+        ctaLabel: b.ctaLabel,
+        ctaUrl: b.ctaUrl,
         placement: b.placement,
+        sortOrder: b.sortOrder,
         status: b.status,
       }));
       initialData.faqs = faqs.map((f) => ({

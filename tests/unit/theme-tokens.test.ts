@@ -33,12 +33,12 @@ describe("Theme Token Layer", () => {
   it("maps DEFAULT_THEME_TOKENS to expected CSS custom properties", () => {
     const cssVars = themeTokensToCssVars(DEFAULT_THEME_TOKENS);
 
-    expect(cssVars["--color-primary"]).toBe("#0B1F3A");
-    expect(cssVars["--color-secondary"]).toBe("#0F766E");
-    expect(cssVars["--color-surface-mint"]).toBe("#E6F4F1");
-    expect(cssVars["--color-bg"]).toBe("#FAFAF7");
-    expect(cssVars["--color-text"]).toBe("#1F2937");
-    expect(cssVars["--color-accent"]).toBe("#E07A5F");
+    expect(cssVars["--color-primary"]).toBe("#7A1741");
+    expect(cssVars["--color-secondary"]).toBe("#9B2B57");
+    expect(cssVars["--color-surface-mint"]).toBe("#F4ECE6");
+    expect(cssVars["--color-bg"]).toBe("#FCF8F5");
+    expect(cssVars["--color-text"]).toBe("#24141B");
+    expect(cssVars["--color-accent"]).toBe("#B87324");
 
     expect(cssVars["--color-primary-button"]).toBe(DEFAULT_THEME_TOKENS.primaryButton);
     expect(cssVars["--color-button-text"]).toBe(DEFAULT_THEME_TOKENS.buttonText);

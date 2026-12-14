@@ -9,7 +9,11 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:push": "node database/prisma-run.mjs db push",
+    "db:generate": "node database/prisma-run.mjs generate",
+    "db:seed": "node database/prisma-run.mjs seed",
+    "db:sql": "node database/build-seed-sql.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",

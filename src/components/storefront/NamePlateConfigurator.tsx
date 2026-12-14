@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notifyCartUpdated } from "@/lib/cart-events";
 import {
   AlertTriangle,
   Check,
@@ -222,6 +223,8 @@ export function NamePlateConfigurator({
         setValidationError(data.error ?? "Unable to add Name Plate to cart.");
         return;
       }
+      notifyCartUpdated(data);
+      router.refresh();
       router.push("/cart");
     } catch {
       setValidationError("Network error while adding Name Plate to cart.");
