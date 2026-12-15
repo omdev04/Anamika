@@ -552,66 +552,19 @@ export function CheckoutClient({
             2. Payment Method
           </h2>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label
-              className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border p-4 transition ${
-                paymentMethod === "RAZORPAY"
-                  ? "border-brand-primary bg-brand-mint/30"
-                  : "border-brand-border bg-white"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                value="RAZORPAY"
-                checked={paymentMethod === "RAZORPAY"}
-                onChange={() => setPaymentMethod("RAZORPAY")}
-                className="h-4 w-4 accent-brand-primary"
-              />
+          <div className="rounded-2xl border border-brand-primary bg-brand-mint/30 p-4">
+            <div className="flex items-center gap-3">
               <CreditCard className="h-5 w-5 text-brand-primary" aria-hidden="true" />
               <div>
                 <p className="font-heading text-sm font-bold text-brand-primary">
-                  Online Payment
-                </p>
-                <p className="text-xs text-brand-muted">UPI, Cards, Netbanking</p>
-              </div>
-            </label>
-
-            <label
-              className={`flex min-h-[56px] items-center gap-3 rounded-2xl border p-4 transition ${
-                !summary.codEligible
-                  ? "cursor-not-allowed border-brand-border/60 bg-gray-50 opacity-60"
-                  : paymentMethod === "COD"
-                    ? "cursor-pointer border-brand-primary bg-brand-mint/30"
-                    : "cursor-pointer border-brand-border bg-white"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                value="COD"
-                disabled={!summary.codEligible}
-                checked={paymentMethod === "COD"}
-                onChange={() => setPaymentMethod("COD")}
-                className="h-4 w-4 accent-brand-primary"
-              />
-              <Truck className="h-5 w-5 text-brand-primary" aria-hidden="true" />
-              <div>
-                <p className="font-heading text-sm font-bold text-brand-primary">
-                  Cash on Delivery
+                  Online Payment Only (Razorpay)
                 </p>
                 <p className="text-xs text-brand-muted">
-                  {summary.codEligible ? "Pay at doorstep" : "Disabled for personalised items"}
+                  UPI, Debit/Credit Cards, Netbanking &amp; Wallets. Cash on Delivery (COD) is not available.
                 </p>
               </div>
-            </label>
+            </div>
           </div>
-
-          {!summary.codEligible && summary.codDisabledReason && (
-            <p className="text-xs font-semibold text-amber-800">
-              {summary.codDisabledReason}
-            </p>
-          )}
         </section>
       </div>
 
@@ -688,8 +641,16 @@ export function CheckoutClient({
               className="mt-0.5 h-4 w-4 shrink-0 accent-brand-primary"
             />
             <span>
-              I have checked the size chart and agree that there is{" "}
-              <strong>no replacement or return</strong> for this order.
+              I have verified the{" "}
+              <a
+                href="/size-chart"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-primary underline"
+              >
+                size chart
+              </a>{" "}
+              and agree that <strong>replacement/exchange is only provided if the wrong product is delivered</strong>.
             </span>
           </label>
 

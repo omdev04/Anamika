@@ -844,27 +844,86 @@ enum ShipmentStatus {
   RTO
 }
 
+enum ShippingProviderType {
+  NIMBUSPOST
+  SHIPROCKET
+  DELHIVERY
+  DTDC
+  BLUEDART
+  XPRESSBEES
+  CUSTOM
+}
+
+enum ShippingEnvironment {
+  SANDBOX
+  PRODUCTION
+}
+
+enum ShippingAuthType {
+  TOKEN_LOGIN
+  BEARER
+  API_KEY_HEADER
+  BASIC
+  CUSTOM
+}
+
+model ShippingProviderConfig {
+  id                   String               @id @default(cuid())
+  name                 String               @db.VarChar(120)
+  providerType         ShippingProviderType
+  environment          ShippingEnvironment  @default(PRODUCTION)
+  baseUrl              String?              @db.VarChar(500)
+  authType             ShippingAuthType     @default(TOKEN_LOGIN)
+  encryptedCredentials String               @db.Text
+  customMappingJson    String?              @db.Text
+  capabilitiesJson     String?              @db.Text
+  webhookSecret        String?              @db.VarChar(255)
+  isEnabled            Boolean              @default(true)
+  isDefault            Boolean              @default(false)
+  lastTestedAt         DateTime?
+  lastTestStatus       String?              @db.VarChar(32)
+  lastTestMessage      String?              @db.VarChar(500)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  shipments Shipment[]
+
+  @@index([providerType, isEnabled])
+  @@index([isDefault])
+  @@map("shipping_provider_configs")
+}
+
 model Shipment {
   id                 String         @id @default(cuid())
   orderId            String
   pickupAddressId    String?
+  providerConfigId   String?
   provider           String         @default("NIMBUSPOST")
   providerShipmentId String?
   awb                String?
   courierName        String?
   trackingUrl        String?        @db.VarChar(500)
   labelUrl           String?        @db.VarChar(500)
+  manifestUrl        String?        @db.VarChar(500)
+  pickupRequestId    String?        @db.VarChar(120)
+  ndrStatus          String?        @db.VarChar(120)
+  rtoInitiatedAt     DateTime?
+  freightCharge      Decimal?       @db.Decimal(12, 2)
+  weightGrams        Int?
+  metadataJson       String?        @db.Text
   status             ShipmentStatus @default(PENDING)
   shippedAt          DateTime?
   deliveredAt        DateTime?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
-  order         Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  pickupAddress PickupAddress?  @relation(fields: [pickupAddressId], references: [id], onDelete: SetNull)
-  events        ShipmentEvent[]
+  order          Order                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  pickupAddress  PickupAddress?          @relation(fields: [pickupAddressId], references: [id], onDelete: SetNull)
+  providerConfig ShippingProviderConfig? @relation(fields: [providerConfigId], references: [id], onDelete: SetNull)
+  events         ShipmentEvent[]
 
   @@index([orderId])
+  @@index([providerConfigId])
   @@index([awb])
   @@index([status])
   @@map("shipments")
@@ -873,6 +932,7 @@ model Shipment {
 model ShipmentEvent {
   id          String   @id @default(cuid())
   shipmentId  String
+  eventHash   String?  @db.VarChar(64)
   status      String
   location    String?
   description String?  @db.VarChar(500)
@@ -881,6 +941,7 @@ model ShipmentEvent {
 
   shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
 
+  @@unique([shipmentId, eventHash])
   @@index([shipmentId])
   @@map("shipment_events")
 }

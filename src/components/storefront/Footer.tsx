@@ -183,7 +183,7 @@ export function Footer({ branding }: FooterProps) {
           <p>
             © {new Date().getFullYear()} {branding.storeName}. All rights reserved.
           </p>
-          <p>No replacement or return. Please check the size chart before ordering.</p>
+          <p>Replacement only if wrong product delivered. Please check the size chart before ordering.</p>
         </div>
       </div>
     </footer>

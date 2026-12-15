@@ -219,7 +219,7 @@ describe("Cart, Server-Side Checkout, Idempotency & Order State Machine", () => 
 
     const expectedSubtotal = 2 * 850 + expectedNamePlatePrice;
     expect(Number(result.order.subtotal)).toBe(expectedSubtotal);
-    expect(Number(result.order.grandTotal)).toBe(expectedSubtotal); // >= 1499 so free shipping, GST disabled by default
+    expect(Number(result.order.grandTotal)).toBe(expectedSubtotal + 79); // freeShippingThreshold is 0 (disabled), so ₹79 flat shipping applies
     expect(mockPrisma.order.create).toHaveBeenCalledTimes(1);
     // RAZORPAY must not delete cart inside placeOrder (cart clears only after createRazorpayOrder succeeds)
     expect(mockPrisma.cartItem.deleteMany).not.toHaveBeenCalled();

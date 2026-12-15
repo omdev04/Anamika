@@ -59,7 +59,7 @@ const DEFAULT_GST_CONFIG: GstConfig = {
 };
 
 const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
-  freeShippingThreshold: 1499,
+  freeShippingThreshold: 0,
   flatRate: 79,
 };
 
@@ -750,7 +750,7 @@ export async function recalculateCart(
   const shippingTotal =
     calculatedItems.length === 0
       ? 0
-      : netSubtotal >= shippingConfig.freeShippingThreshold
+      : shippingConfig.freeShippingThreshold > 0 && netSubtotal >= shippingConfig.freeShippingThreshold
         ? 0
         : shippingConfig.flatRate;
 

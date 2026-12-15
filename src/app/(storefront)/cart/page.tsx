@@ -33,7 +33,7 @@ const EMPTY_SUMMARY: CartSummary = {
   appliedCouponCode: null,
   couponId: null,
   gstEnabled: false,
-  freeShippingThreshold: 1499,
+  freeShippingThreshold: 0,
 };
 
 async function safeLoadCartSummary(): Promise<CartSummary> {

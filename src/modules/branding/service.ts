@@ -24,7 +24,7 @@ export const DEFAULT_BRANDING: StoreBrandingData = {
   tagline: "Style | Comfort | Confidence",
   logoUrl: "/images/logo-light.png",
   faviconUrl: "/favicon.png",
-  supportEmail: "support@anamikagarments.in",
+  supportEmail: "anamika.cloth@gmail.com",
   supportPhone: "+91 98765 43210",
   whatsappNumber: "919876543210",
   address: "Medical Apparel District, India",

@@ -399,7 +399,6 @@ describe("Task 10: Shipping, Cron, GST PDF Invoices & Email Notifications", () =
         originPincode: "302001",
         destinationPincode: "110001",
         weightGrams: 500,
-        cod: false,
         orderAmount: 1499,
       });
 

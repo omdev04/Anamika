@@ -9,20 +9,22 @@ const DEFAULT_POLICIES: Record<
   { title: string; summary: string; paragraphs: string[] }
 > = {
   "no-return-policy": {
-    title: "No Replacement & No Return Policy",
-    summary: "No replacement or return. Please check the size chart before ordering.",
+    title: "Exchange & Replacement Policy",
+    summary: "Replacement is provided only if the wrong product is delivered. Please check the size chart before ordering.",
     paragraphs: [
-      "Due to hygiene standards for clinical and medical apparel as well as customisation options, Anamika Garments operates a strict no replacement and no return policy once an order is dispatched.",
-      "Please verify your chest, waist, hip, and garment length measurements against our Indian Standard Size Chart before placing an order.",
-      "If you receive an item with a manufacturing defect or transit damage, please contact our support team within 48 hours of delivery with unboxing photos.",
+      "Anamika Garments is a direct manufacturer, and every garment is quality-checked and packed under owner supervision prior to dispatch.",
+      "Replacement or exchange is provided strictly if the wrong product or wrong order is delivered to you. Returns or exchanges are not accepted for size selection issues or change of mind.",
+      "If you receive a wrong product, please contact our support team within 48 hours of delivery with your order number and unboxing photos so we can arrange a replacement.",
+      "Please verify your chest, waist, hip, and garment length measurements against our Indian Standard Size Chart before placing an order. Custom orders made with customer-provided measurements, logos, or designs are priced based on fabric, embroidery, and production cost.",
     ],
   },
   "shipping-policy": {
     title: "Shipping & Dispatch Policy",
-    summary: "Pan-India tracked delivery for standard and customised apparel.",
+    summary: "Next-day packing & dispatch after online payment confirmation across India.",
     paragraphs: [
-      "In-stock standard garments are typically dispatched within 2 business days. Custom embroidered garments and engraved name plates require 3 to 5 business days for production before dispatch.",
-      "Delivery timelines across India range between 3 to 7 business days depending on destination pin code.",
+      "Order processing begins immediately after your online payment is confirmed via Razorpay. Standard in-stock orders are packed and shipped on the next business day.",
+      "Custom embroidered garments, custom-measurement orders, and engraved name plates require 3 to 5 business days for production before dispatch.",
+      "Tracked courier delivery timelines across India range between 3 to 7 business days depending on your destination pin code.",
     ],
   },
   "privacy-policy": {

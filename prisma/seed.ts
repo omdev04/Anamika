@@ -141,6 +141,12 @@ const ATTRIBUTES: Array<{
       { value: "Grey", slug: "grey", hexCode: "#6B7280", sortOrder: 14 },
       { value: "Black", slug: "black", hexCode: "#111827", sortOrder: 15 },
       { value: "Burgundy", slug: "burgundy", hexCode: "#800020", sortOrder: 16 },
+      { value: "Yellow", slug: "yellow", hexCode: "#FACC15", sortOrder: 17 },
+      { value: "Pink", slug: "pink", hexCode: "#EC4899", sortOrder: 18 },
+      { value: "Baby Pink", slug: "baby-pink", hexCode: "#F9A8D4", sortOrder: 19 },
+      { value: "Purple", slug: "purple", hexCode: "#7C3AED", sortOrder: 20 },
+      { value: "Navy Blue", slug: "navy-blue", hexCode: "#1E3A8A", sortOrder: 21 },
+      { value: "Green", slug: "green", hexCode: "#16A34A", sortOrder: 22 },
     ],
   },
   {
@@ -844,15 +850,21 @@ const INITIAL_PRODUCTS: SeedProductDef[] = [
     professionSlugs: ["doctors", "paramedical-ot", "nursing-staff"],
     materialSlug: "pure-cotton",
     fittingSlug: "unisex",
-    shortDescription: "Lightweight breathable OT surgical cap (₹75). Ideal companion with Scrub Suit / OT Dress.",
+    shortDescription:
+      "Lightweight breathable OT surgical cap (5.5 inch width × 11 inch length) with adjustable back tie-string (no elastic). Ideal companion with Scrub Suit / OT Dress.",
     basePrice: "75.00",
     status: PublishStatus.PUBLISHED,
     variants: [
-      { colour: "Clinical Teal", colourSlug: "clinical-teal", code: "TEL" },
-      { colour: "Midnight Navy", colourSlug: "midnight-navy", code: "NVY" },
+      { colour: "Yellow", colourSlug: "yellow", code: "YLW" },
+      { colour: "Pink", colourSlug: "pink", code: "PNK" },
+      { colour: "Baby Pink", colourSlug: "baby-pink", code: "BPK" },
+      { colour: "Purple", colourSlug: "purple", code: "PRP" },
+      { colour: "Blue", colourSlug: "blue", code: "BLU" },
+      { colour: "Navy Blue", colourSlug: "navy-blue", code: "NVY" },
+      { colour: "Green", colourSlug: "green", code: "GRN" },
     ].map(({ colour, colourSlug, code }) => ({
       sku: `AG-OT-CAP-${code}`,
-      title: `${colour} / Standard`,
+      title: `${colour} / 5.5"×11" Tie-Back`,
       price: "75.00",
       stock: 100,
       attributeValues: [
@@ -1117,7 +1129,7 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
     {
       key: "shipping_config",
       description: "Free shipping threshold and flat rate",
-      valueJson: JSON.stringify({ freeShippingThreshold: 1499, flatRate: 79 }),
+      valueJson: JSON.stringify({ freeShippingThreshold: 0, flatRate: 79 }),
     },
   ];
 
@@ -1141,7 +1153,7 @@ export async function seedDatabase(client: PrismaClient): Promise<void> {
         tagline: "Style | Comfort | Confidence",
         logoUrl: "/images/logo-light.png",
         faviconUrl: "/favicon.png",
-        supportEmail: "orders@anamikagarments.in",
+        supportEmail: "anamika.cloth@gmail.com",
         publishedAt: new Date(),
       },
     });

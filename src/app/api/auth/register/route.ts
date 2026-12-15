@@ -9,6 +9,7 @@ import {
   getClientIp,
   getSessionCookieOptions,
 } from "@/modules/auth/session";
+import { sendWelcomeEmail } from "@/modules/notifications/email";
 
 const REGISTER_RATE_LIMIT = 10;
 const REGISTER_WINDOW_MS = 15 * 60 * 1000;
@@ -121,6 +122,8 @@ export async function POST(req: Request): Promise<NextResponse> {
       userAgent: req.headers.get("user-agent") ?? undefined,
     }
   );
+
+  void sendWelcomeEmail(customer.email, customer.name).catch(() => undefined);
 
   const res = NextResponse.json(
     {

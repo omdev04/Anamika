@@ -69,8 +69,14 @@ const addressSchema = z.object({
 
 const checkoutSchema = z.object({
   idempotencyKey: z.string().trim().min(8).max(128),
-  paymentMethod: z.enum([PaymentMethod.RAZORPAY, PaymentMethod.COD]),
-  policyAccepted: z.boolean(),
+  paymentMethod: z.literal(PaymentMethod.RAZORPAY, {
+    errorMap: () => ({
+      message: "Cash on Delivery is not available. Only online payment via Razorpay is accepted.",
+    }),
+  }),
+  policyAccepted: z.boolean().refine((v) => v === true, {
+    message: "Please confirm the size chart and exchange policy before placing your order.",
+  }),
   guestEmail: z.string().trim().email().optional(),
   guestPhone: z.string().trim().optional(),
   gstin: z

@@ -42,7 +42,7 @@ const FALLBACK_CATEGORIES = [
   { name: "Nursing Uniforms", slug: "nursing-uniforms", image: "/images/prod-nursing.jpg", subtitle: "Camel & White" },
   { name: "Scrubs & OT Dress", slug: "scrubs-ot-dress", image: "/images/prod-scrubs.jpg", subtitle: "S/M to 5XL" },
   { name: "Winter Sweaters", slug: "sweaters", image: "/images/prod-accessories.jpg", subtitle: "Hospital Knit" },
-  { name: "Name Plates", slug: "name-plates", image: "/images/prod-nameplate.jpg", subtitle: "11 Role Colours" },
+  { name: "Name Plates", slug: "name-plates", image: "/images/prod-nameplate.jpg", subtitle: "14 Role Colours" },
   { name: "ID Accessories", slug: "accessories", image: "/images/prod-accessories.jpg", subtitle: "Lanyards & Holders" },
 ];
 
@@ -66,13 +66,13 @@ const FALLBACK_FAQS = [
     id: "faq-2",
     question: "Can I order a custom name plate with magnetic backing?",
     answer:
-      "Yes. Our Name Plate Studio lets you choose from 13 healthcare role colours (Doctors, Matron, SN, Scientific Officer, Pharmacist, Student, etc.), Brass Coated or Acrylic finishes, Safety Pin or Magnetic fitting (+₹50), and an optional protective Glass Shield.",
+      "Yes. Our Name Plate Studio lets you choose from 14 healthcare role colours (Doctors, Matron, SN, Scientific Officer / वैज्ञानिक अधिकारी, Pharmacist / औषध निर्माण अधिकारी, Laboratory Technician / प्रयोगशाळा तंत्रज्ञ, Student, etc.), Brass Coated or Acrylic finishes, Safety Pin or Magnetic fitting (+₹50), and an optional protective Glass Shield (+₹50).",
   },
   {
     id: "faq-3",
     question: "Do you accept Cash on Delivery (COD)?",
     answer:
-      "COD is available on eligible standard apparel orders depending on pincode serviceability and order limits. Personalised Name Plates are made-to-order and require prepaid payment via Razorpay.",
+      "No. All orders on Anamika Garments are prepaid via Online Payment (UPI, Cards, Netbanking via Razorpay). Cash on Delivery is not available.",
   },
   {
     id: "faq-4",

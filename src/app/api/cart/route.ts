@@ -99,7 +99,7 @@ export async function GET(req: Request): Promise<NextResponse> {
       appliedCouponCode: null,
       couponId: null,
       gstEnabled: false,
-      freeShippingThreshold: 1499,
+      freeShippingThreshold: 0,
     });
   }
 

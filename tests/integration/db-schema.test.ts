@@ -174,7 +174,7 @@ describe("MySQL Prisma Schema & Client", () => {
     expect(productStatuses.filter((s) => s === "PUBLISHED")).toHaveLength(22);
     expect(productStatuses.filter((s) => s === "DRAFT")).toHaveLength(0);
 
-    expect(NAMEPLATE_CATEGORY_MAPPINGS).toHaveLength(13);
+    expect(NAMEPLATE_CATEGORY_MAPPINGS).toHaveLength(14);
     expect(storeBrandingCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "PUBLISHED", storeName: "Anamika Garments" }),

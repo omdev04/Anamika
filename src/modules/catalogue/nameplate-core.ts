@@ -51,8 +51,9 @@ export const DEFAULT_NAMEPLATE_CONFIG: NamePlateConfig = {
     { category: "SN", colourName: "Blue", colourHex: "#1D4ED8", textHex: "#FFFFFF" },
     { category: "LHV/ANM", colourName: "Green", colourHex: "#15803D", textHex: "#FFFFFF" },
     { category: "Student", colourName: "White", colourHex: "#FFFFFF", textHex: "#111827" },
-    { category: "Scientific Officer", colourName: "Clinical Teal", colourHex: "#0F766E", textHex: "#FFFFFF" },
-    { category: "Pharmacist", colourName: "Midnight Navy", colourHex: "#0B1F3A", textHex: "#FFFFFF" },
+    { category: "वैज्ञानिक अधिकारी (Scientific Officer)", colourName: "Blue", colourHex: "#1D4ED8", textHex: "#FFFFFF" },
+    { category: "औषध निर्माण अधिकारी (Pharmacist)", colourName: "White", colourHex: "#FFFFFF", textHex: "#111827" },
+    { category: "प्रयोगशाळा तंत्रज्ञ (Laboratory Technician)", colourName: "Yellow", colourHex: "#FACC15", textHex: "#111827" },
   ],
   materials: {
     "Brass Coated": 350,

@@ -7,12 +7,20 @@ import type {
   BookShipmentResult,
   CancelShipmentInput,
   CancelShipmentResult,
+  ConnectionTestResult,
   FetchLabelInput,
   FetchLabelResult,
+  GenerateManifestInput,
   GetTrackingInput,
+  ManifestResult,
+  NdrActionInput,
+  NdrActionResult,
+  PickupRequestResult,
+  ProviderCapabilities,
+  RequestPickupInput,
   ServiceabilityCheckInput,
   ServiceabilityQuote,
-  ShippingProvider,
+  ShippingProviderAdapter,
   TrackingEventDTO,
   TrackingResult,
 } from "./provider";
@@ -193,10 +201,41 @@ function parseEstimatedDays(edd: unknown): number | undefined {
   return undefined;
 }
 
-export class NimbusPostProvider implements ShippingProvider {
+export class NimbusPostProvider implements ShippingProviderAdapter {
+  readonly providerType = "NIMBUSPOST";
   readonly name = "NIMBUSPOST";
+  readonly capabilities: ProviderCapabilities = {
+    testConnection: true,
+    rateCheck: true,
+    bookShipment: true,
+    generateAwb: false,
+    fetchLabel: true,
+    generateManifest: true,
+    requestPickup: true,
+    track: true,
+    cancel: true,
+    ndr: true,
+    rto: false,
+  };
   private cachedToken: string | null = null;
   private tokenExpiresAt = 0;
+
+  constructor(private readonly explicitConfig?: NimbusPostConfig) {}
+
+  private async resolveConfig(): Promise<NimbusPostConfig> {
+    return this.explicitConfig ?? (await getNimbusPostConfig());
+  }
+
+  async testConnection(): Promise<ConnectionTestResult> {
+    const start = Date.now();
+    const config = await this.resolveConfig();
+    await this.authenticate(config, true);
+    return {
+      ok: true,
+      latencyMs: Date.now() - start,
+      message: "Authenticated with NimbusPost API successfully.",
+    };
+  }
 
   private async authenticate(config: NimbusPostConfig, forceRefresh = false): Promise<string> {
     if (!forceRefresh && this.cachedToken && Date.now() < this.tokenExpiresAt) {
@@ -232,12 +271,13 @@ export class NimbusPostProvider implements ShippingProvider {
     path: string,
     init: { method: "GET" | "POST"; body?: unknown }
   ): Promise<T> {
-    const config = await getNimbusPostConfig();
+    const config = await this.resolveConfig();
     let token = await this.authenticate(config);
 
     const doFetch = async (authToken: string) =>
       fetch(`${config.baseUrl}${path}`, {
         method: init.method,
+        signal: AbortSignal.timeout(15000),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${authToken}`,
@@ -277,7 +317,7 @@ export class NimbusPostProvider implements ShippingProvider {
         body: {
           origin: input.originPincode,
           destination: input.destinationPincode,
-          payment_type: input.cod ? "cod" : "prepaid",
+          payment_type: "prepaid",
           order_amount: input.orderAmount ?? 0,
           weight: Math.max(1, Math.round(input.weightGrams)),
         },
@@ -422,6 +462,56 @@ export class NimbusPostProvider implements ShippingProvider {
       rawStatus,
       trackingUrl: data.tracking_url ? String(data.tracking_url) : undefined,
       events,
+      raw: data,
+    };
+  }
+
+  async generateManifest(input: GenerateManifestInput): Promise<ManifestResult> {
+    const data = await this.request<Record<string, unknown>>("/shipments/manifest", {
+      method: "POST",
+      body: { awbs: input.awbs },
+    });
+    return {
+      manifestUrl: data.manifest_url ? String(data.manifest_url) : undefined,
+      manifestId: data.manifest_id ? String(data.manifest_id) : undefined,
+      message: "Manifest generated via NimbusPost",
+      raw: data,
+    };
+  }
+
+  async requestPickup(input: RequestPickupInput): Promise<PickupRequestResult> {
+    const data = await this.request<Record<string, unknown>>("/shipments/pickup", {
+      method: "POST",
+      body: {
+        awbs: input.awbs,
+        ...(input.pickupDate ? { pickup_date: input.pickupDate } : {}),
+      },
+    });
+    return {
+      scheduled: true,
+      pickupRequestId: data.pickup_id ? String(data.pickup_id) : undefined,
+      message: "Pickup requested via NimbusPost",
+      raw: data,
+    };
+  }
+
+  async handleNdr(input: NdrActionInput): Promise<NdrActionResult> {
+    const data = await this.request<Record<string, unknown>>("/ndr/action", {
+      method: "POST",
+      body: [
+        {
+          awb: input.awb,
+          action: input.action === "RTO" ? "rto" : input.action === "UPDATE_ADDRESS" ? "change_address" : "re-attempt",
+          ...(input.reattemptDate ? { next_attempt_date: input.reattemptDate } : {}),
+          ...(input.updatedPhone ? { phone: input.updatedPhone } : {}),
+          ...(input.updatedAddress ? { address: input.updatedAddress } : {}),
+          ...(input.notes ? { comments: input.notes } : {}),
+        },
+      ],
+    });
+    return {
+      accepted: true,
+      message: `NDR ${input.action} submitted to NimbusPost`,
       raw: data,
     };
   }
