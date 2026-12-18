@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import type { CSSProperties, ReactNode } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { Inter, Spline_Sans_Mono } from "next/font/google";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { TrackingScripts } from "@/components/analytics/TrackingScripts";
+import { NavigationProgress } from "@/components/ui/NavigationProgress";
 import "./globals.css";
 
 const splineSansMono = Spline_Sans_Mono({
@@ -46,6 +47,9 @@ export default async function RootLayout({
       className={`${inter.variable} ${splineSansMono.variable}`}
     >
       <body className="min-h-screen bg-brand-bg font-sans text-brand-text antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <TrackingScripts />
         {children}
       </body>

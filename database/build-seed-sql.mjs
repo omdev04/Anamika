@@ -214,4 +214,16 @@ const fullSql = [
 
 fs.writeFileSync(path.join(import.meta.dirname, "anamika_garments.sql"), fullSql, "utf8");
 
-console.log(`Generated database/seed.sql (${sqlStatements.length} INSERT statements) and database/anamika_garments.sql`);
+const tidbSql = [
+  "-- Anamika Garments Full Database Schema & Seed for TiDB Cloud (Database: anamika)",
+  "CREATE DATABASE IF NOT EXISTS `anamika` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;",
+  "USE `anamika`;",
+  "",
+  schemaSql,
+  "",
+  seedSql,
+].join("\n");
+
+fs.writeFileSync(path.join(import.meta.dirname, "tidb_anamika_seed.sql"), tidbSql, "utf8");
+
+console.log(`Generated database/seed.sql (${sqlStatements.length} INSERT statements), database/anamika_garments.sql, and database/tidb_anamika_seed.sql`);

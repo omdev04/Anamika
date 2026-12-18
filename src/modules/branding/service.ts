@@ -1,4 +1,5 @@
 import { BrandingStatus } from "@prisma/client";
+import { cachedQuery } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import {
   DEFAULT_THEME_TOKENS,
@@ -43,57 +44,63 @@ export interface PublishedThemeAndBranding {
  * connection or published record exists.
  */
 export async function getPublishedThemeAndBranding(): Promise<PublishedThemeAndBranding> {
-  let branding = DEFAULT_BRANDING;
-  let tokens = DEFAULT_THEME_TOKENS;
-
   if (!process.env.DATABASE_URL) {
     return {
-      branding,
-      tokens,
-      cssVars: themeTokensToCssVars(tokens),
+      branding: DEFAULT_BRANDING,
+      tokens: DEFAULT_THEME_TOKENS,
+      cssVars: themeTokensToCssVars(DEFAULT_THEME_TOKENS),
     };
   }
 
-  try {
-    const [brandingRow, themeRow] = await Promise.all([
-      prisma.storeBranding.findFirst({
-        where: { status: BrandingStatus.PUBLISHED },
-        orderBy: { publishedAt: "desc" },
-      }),
-      prisma.storeThemeSettings.findFirst({
-        where: { status: BrandingStatus.PUBLISHED },
-        orderBy: { publishedAt: "desc" },
-      }),
-    ]);
+  return cachedQuery(
+    ["published-theme-and-branding"],
+    async () => {
+      let branding = DEFAULT_BRANDING;
+      let tokens = DEFAULT_THEME_TOKENS;
 
-    if (brandingRow) {
-      branding = {
-        storeName: brandingRow.storeName || DEFAULT_BRANDING.storeName,
-        tagline: brandingRow.tagline || DEFAULT_BRANDING.tagline,
-        logoUrl: brandingRow.logoUrl ?? null,
-        faviconUrl: brandingRow.faviconUrl ?? null,
-        supportEmail: brandingRow.supportEmail || DEFAULT_BRANDING.supportEmail,
-        supportPhone: brandingRow.supportPhone || DEFAULT_BRANDING.supportPhone,
-        whatsappNumber: brandingRow.whatsappNumber || DEFAULT_BRANDING.whatsappNumber,
-        address: brandingRow.address || DEFAULT_BRANDING.address,
-        gstin: brandingRow.gstin ?? null,
-      };
-    }
+      try {
+        const [brandingRow, themeRow] = await Promise.all([
+          prisma.storeBranding.findFirst({
+            where: { status: BrandingStatus.PUBLISHED },
+            orderBy: { publishedAt: "desc" },
+          }),
+          prisma.storeThemeSettings.findFirst({
+            where: { status: BrandingStatus.PUBLISHED },
+            orderBy: { publishedAt: "desc" },
+          }),
+        ]);
 
-    if (themeRow?.tokensJson) {
-      const parsedJson = JSON.parse(themeRow.tokensJson) as unknown;
-      const parsedTokens = themeTokensSchema.safeParse(parsedJson);
-      if (parsedTokens.success) {
-        tokens = parsedTokens.data;
+        if (brandingRow) {
+          branding = {
+            storeName: brandingRow.storeName || DEFAULT_BRANDING.storeName,
+            tagline: brandingRow.tagline || DEFAULT_BRANDING.tagline,
+            logoUrl: brandingRow.logoUrl ?? null,
+            faviconUrl: brandingRow.faviconUrl ?? null,
+            supportEmail: brandingRow.supportEmail || DEFAULT_BRANDING.supportEmail,
+            supportPhone: brandingRow.supportPhone || DEFAULT_BRANDING.supportPhone,
+            whatsappNumber: brandingRow.whatsappNumber || DEFAULT_BRANDING.whatsappNumber,
+            address: brandingRow.address || DEFAULT_BRANDING.address,
+            gstin: brandingRow.gstin ?? null,
+          };
+        }
+
+        if (themeRow?.tokensJson) {
+          const parsedJson = JSON.parse(themeRow.tokensJson) as unknown;
+          const parsedTokens = themeTokensSchema.safeParse(parsedJson);
+          if (parsedTokens.success) {
+            tokens = parsedTokens.data;
+          }
+        }
+      } catch {
+        // Graceful fallback when MySQL is unavailable during build or preview
       }
-    }
-  } catch {
-    // Graceful fallback when MySQL is unavailable during build or preview
-  }
 
-  return {
-    branding,
-    tokens,
-    cssVars: themeTokensToCssVars(tokens),
-  };
+      return {
+        branding,
+        tokens,
+        cssVars: themeTokensToCssVars(tokens),
+      };
+    },
+    { revalidate: 120, tags: ["branding"] }
+  );
 }

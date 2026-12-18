@@ -1,4 +1,5 @@
 import { PublishStatus } from "@prisma/client";
+import { cachedQuery } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import {
   queryStorefrontProducts,
@@ -32,17 +33,23 @@ export async function safeQueryStorefrontProducts(filters: ProductQueryFilters =
       totalPages: 1,
     };
   }
-  try {
-    return await queryStorefrontProducts(filters);
-  } catch {
-    return {
-      items: [],
-      total: 0,
-      page: filters.page ?? 1,
-      pageSize: filters.pageSize ?? 20,
-      totalPages: 1,
-    };
-  }
+  return cachedQuery(
+    ["storefront-products", JSON.stringify(filters)],
+    async () => {
+      try {
+        return await queryStorefrontProducts(filters);
+      } catch {
+        return {
+          items: [],
+          total: 0,
+          page: filters.page ?? 1,
+          pageSize: filters.pageSize ?? 20,
+          totalPages: 1,
+        };
+      }
+    },
+    { revalidate: 60, tags: ["catalogue"] }
+  );
 }
 
 /**
@@ -60,68 +67,80 @@ export async function safeGetStorefrontTaxonomies(): Promise<{
       attributes: { sizes: [], colours: [], materials: [], fittings: [] },
     };
   }
-  try {
-    const [categories, professions, attrValues] = await Promise.all([
-      prisma.category.findMany({
-        where: { status: PublishStatus.PUBLISHED, archivedAt: null },
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-        select: { id: true, name: true, slug: true, description: true },
-      }),
-      prisma.profession.findMany({
-        where: { status: PublishStatus.PUBLISHED },
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-        select: { id: true, name: true, slug: true, description: true },
-      }),
-      prisma.attributeValue.findMany({
-        where: { archivedAt: null },
-        orderBy: { sortOrder: "asc" },
-        select: {
-          value: true,
-          slug: true,
-          attribute: { select: { slug: true } },
-        },
-      }),
-    ]);
+  return cachedQuery(
+    ["storefront-taxonomies"],
+    async () => {
+      try {
+        const [categories, professions, attrValues] = await Promise.all([
+          prisma.category.findMany({
+            where: { status: PublishStatus.PUBLISHED, archivedAt: null },
+            orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+            select: { id: true, name: true, slug: true, description: true },
+          }),
+          prisma.profession.findMany({
+            where: { status: PublishStatus.PUBLISHED },
+            orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+            select: { id: true, name: true, slug: true, description: true },
+          }),
+          prisma.attributeValue.findMany({
+            where: { archivedAt: null },
+            orderBy: { sortOrder: "asc" },
+            select: {
+              value: true,
+              slug: true,
+              attribute: { select: { slug: true } },
+            },
+          }),
+        ]);
 
-    const sizes: Array<{ label: string; value: string }> = [];
-    const colours: Array<{ label: string; value: string }> = [];
-    const materials: Array<{ label: string; value: string }> = [];
-    const fittings: Array<{ label: string; value: string }> = [];
+        const sizes: Array<{ label: string; value: string }> = [];
+        const colours: Array<{ label: string; value: string }> = [];
+        const materials: Array<{ label: string; value: string }> = [];
+        const fittings: Array<{ label: string; value: string }> = [];
 
-    for (const av of attrValues) {
-      const attrSlug = av.attribute.slug;
-      const item = { label: av.value, value: av.slug };
-      if (attrSlug === "size") sizes.push(item);
-      else if (attrSlug === "colour" || attrSlug === "color") colours.push(item);
-      else if (attrSlug === "material" || attrSlug === "fabric") materials.push(item);
-      else if (attrSlug === "fitting" || attrSlug === "fit") fittings.push(item);
-    }
+        for (const av of attrValues) {
+          const attrSlug = av.attribute.slug;
+          const item = { label: av.value, value: av.slug };
+          if (attrSlug === "size") sizes.push(item);
+          else if (attrSlug === "colour" || attrSlug === "color") colours.push(item);
+          else if (attrSlug === "material" || attrSlug === "fabric") materials.push(item);
+          else if (attrSlug === "fitting" || attrSlug === "fit") fittings.push(item);
+        }
 
-    return {
-      categories,
-      professions,
-      attributes: { sizes, colours, materials, fittings },
-    };
-  } catch {
-    return {
-      categories: [],
-      professions: [],
-      attributes: { sizes: [], colours: [], materials: [], fittings: [] },
-    };
-  }
+        return {
+          categories,
+          professions,
+          attributes: { sizes, colours, materials, fittings },
+        };
+      } catch {
+        return {
+          categories: [],
+          professions: [],
+          attributes: { sizes: [], colours: [], materials: [], fittings: [] },
+        };
+      }
+    },
+    { revalidate: 120, tags: ["catalogue"] }
+  );
 }
 
 export async function safeGetPublishedFaqs() {
   if (!process.env.DATABASE_URL) return [];
-  try {
-    return await prisma.faq.findMany({
-      where: { status: PublishStatus.PUBLISHED },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      select: { id: true, question: true, answer: true, category: true },
-    });
-  } catch {
-    return [];
-  }
+  return cachedQuery(
+    ["published-faqs"],
+    async () => {
+      try {
+        return await prisma.faq.findMany({
+          where: { status: PublishStatus.PUBLISHED },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+          select: { id: true, question: true, answer: true, category: true },
+        });
+      } catch {
+        return [];
+      }
+    },
+    { revalidate: 120, tags: ["cms"] }
+  );
 }
 
 export function pickQueryParam(
@@ -150,18 +169,24 @@ export function buildPaginationHref(
 
 export async function safeGetPolicyPage(slug: string) {
   if (!process.env.DATABASE_URL) return null;
-  try {
-    return await prisma.page.findFirst({
-      where: { slug, status: PublishStatus.PUBLISHED },
-      select: {
-        title: true,
-        slug: true,
-        contentMarkdown: true,
-        metaTitle: true,
-        metaDescription: true,
-      },
-    });
-  } catch {
-    return null;
-  }
+  return cachedQuery(
+    ["policy-page", slug],
+    async () => {
+      try {
+        return await prisma.page.findFirst({
+          where: { slug, status: PublishStatus.PUBLISHED },
+          select: {
+            title: true,
+            slug: true,
+            contentMarkdown: true,
+            metaTitle: true,
+            metaDescription: true,
+          },
+        });
+      } catch {
+        return null;
+      }
+    },
+    { revalidate: 120, tags: ["cms"] }
+  );
 }

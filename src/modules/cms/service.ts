@@ -1,4 +1,5 @@
 import { PublishStatus } from "@prisma/client";
+import { cachedQuery } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 
 export interface CmsBannerItem {
@@ -75,70 +76,76 @@ export async function getPublishedHomeCmsData(): Promise<HomeCmsData> {
     return { ...EMPTY_HOME_CMS_DATA };
   }
 
-  try {
-    const [banners, sections, faqs, testimonials] = await Promise.all([
-      prisma.banner.findMany({
-        where: { status: PublishStatus.PUBLISHED },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-        select: {
-          id: true,
-          title: true,
-          subtitle: true,
-          imageUrl: true,
-          ctaLabel: true,
-          ctaUrl: true,
-          placement: true,
-          sortOrder: true,
-        },
-      }),
-      prisma.homepageSection.findMany({
-        where: { status: PublishStatus.PUBLISHED },
-        orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
-        select: {
-          id: true,
-          key: true,
-          title: true,
-          subtitle: true,
-          payloadJson: true,
-          sortOrder: true,
-        },
-      }),
-      prisma.faq.findMany({
-        where: { status: PublishStatus.PUBLISHED },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-        select: {
-          id: true,
-          question: true,
-          answer: true,
-          category: true,
-          sortOrder: true,
-        },
-      }),
-      prisma.testimonial.findMany({
-        where: { status: PublishStatus.PUBLISHED },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-        select: {
-          id: true,
-          authorName: true,
-          authorRole: true,
-          institution: true,
-          quote: true,
-          rating: true,
-          sortOrder: true,
-        },
-      }),
-    ]);
+  return cachedQuery(
+    ["published-home-cms-data"],
+    async () => {
+      try {
+        const [banners, sections, faqs, testimonials] = await Promise.all([
+          prisma.banner.findMany({
+            where: { status: PublishStatus.PUBLISHED },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+            select: {
+              id: true,
+              title: true,
+              subtitle: true,
+              imageUrl: true,
+              ctaLabel: true,
+              ctaUrl: true,
+              placement: true,
+              sortOrder: true,
+            },
+          }),
+          prisma.homepageSection.findMany({
+            where: { status: PublishStatus.PUBLISHED },
+            orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+            select: {
+              id: true,
+              key: true,
+              title: true,
+              subtitle: true,
+              payloadJson: true,
+              sortOrder: true,
+            },
+          }),
+          prisma.faq.findMany({
+            where: { status: PublishStatus.PUBLISHED },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+            select: {
+              id: true,
+              question: true,
+              answer: true,
+              category: true,
+              sortOrder: true,
+            },
+          }),
+          prisma.testimonial.findMany({
+            where: { status: PublishStatus.PUBLISHED },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+            select: {
+              id: true,
+              authorName: true,
+              authorRole: true,
+              institution: true,
+              quote: true,
+              rating: true,
+              sortOrder: true,
+            },
+          }),
+        ]);
 
-    return {
-      banners,
-      homepageSections: sections.map((sec) => ({
-        ...sec,
-        payload: safeParseJsonObject(sec.payloadJson),
-      })),
-      faqs,
-      testimonials,
-    };
-  } catch {
-    return { ...EMPTY_HOME_CMS_DATA };
-  }
+        return {
+          banners,
+          homepageSections: sections.map((sec) => ({
+            ...sec,
+            payload: safeParseJsonObject(sec.payloadJson),
+          })),
+          faqs,
+          testimonials,
+        };
+      } catch {
+        return { ...EMPTY_HOME_CMS_DATA };
+      }
+    },
+    { revalidate: 120, tags: ["cms"] }
+  );
 }
