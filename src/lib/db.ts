@@ -21,7 +21,15 @@ export function resolveDatabaseUrl(): string | undefined {
   const auth = password
     ? `${encodeURIComponent(user)}:${encodeURIComponent(password)}`
     : encodeURIComponent(user);
-  const url = `mysql://${auth}@${host}:${port}/${encodeURIComponent(name)}`;
+  const needsSsl =
+    process.env.DB_SSL?.trim().toLowerCase() !== "false" &&
+    (process.env.DB_SSL?.trim().toLowerCase() === "true" ||
+      port === "4000" ||
+      host.endsWith(".tidbcloud.com") ||
+      host.endsWith(".aivencloud.com") ||
+      host.endsWith(".psdb.cloud"));
+  const query = needsSsl ? "?sslaccept=strict" : "";
+  const url = `mysql://${auth}@${host}:${port}/${encodeURIComponent(name)}${query}`;
   process.env.DATABASE_URL = url;
   return url;
 }
