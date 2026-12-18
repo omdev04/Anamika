@@ -1,6 +1,7 @@
 import { PublishStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { invalidateCacheTags } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import { hasPermission, requirePermission } from "@/modules/auth/rbac";
 import { authErrorResponse, requireAuth } from "@/modules/auth/session";
@@ -110,6 +111,7 @@ export async function POST(req: Request): Promise<NextResponse> {
           status: data.status,
         },
       });
+      invalidateCacheTags(["cms"]);
       return NextResponse.json({ item: banner }, { status: 201 });
     }
 
@@ -123,6 +125,7 @@ export async function POST(req: Request): Promise<NextResponse> {
           status: data.status,
         },
       });
+      invalidateCacheTags(["cms"]);
       return NextResponse.json({ item: faq }, { status: 201 });
     }
 
@@ -145,6 +148,7 @@ export async function POST(req: Request): Promise<NextResponse> {
           status: data.status,
         },
       });
+      invalidateCacheTags(["cms"]);
       return NextResponse.json({ item: page }, { status: 201 });
     }
 
@@ -159,6 +163,7 @@ export async function POST(req: Request): Promise<NextResponse> {
         status: data.status,
       },
     });
+    invalidateCacheTags(["cms"]);
     return NextResponse.json({ item: testimonial }, { status: 201 });
   } catch (error) {
     const authRes = authErrorResponse(error);
@@ -206,6 +211,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
       },
     });
 
+    invalidateCacheTags(["cms"]);
     return NextResponse.json({ item: banner });
   } catch (error) {
     const authRes = authErrorResponse(error);
@@ -237,6 +243,7 @@ export async function DELETE(req: Request): Promise<NextResponse> {
       return NextResponse.json({ error: "Unsupported entity" }, { status: 400 });
     }
 
+    invalidateCacheTags(["cms"]);
     return NextResponse.json({ deleted: true });
   } catch (error) {
     const authRes = authErrorResponse(error);

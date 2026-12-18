@@ -2,6 +2,7 @@ import { PublishStatus } from "@prisma/client";
 import { cachedQuery } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import {
+  getProductDetailBySlug,
   queryStorefrontProducts,
   type ProductQueryFilters,
 } from "@/modules/catalogue/service";
@@ -165,6 +166,23 @@ export function buildPaginationHref(
   }
   qs.set("page", String(nextPage));
   return `${basePath}?${qs.toString()}`;
+}
+
+export async function safeGetProductDetailBySlug(slug: string) {
+  if (!process.env.DATABASE_URL) return null;
+  const normalized = slug.trim();
+  if (!normalized) return null;
+  return cachedQuery(
+    ["product-detail", normalized],
+    async () => {
+      try {
+        return await getProductDetailBySlug(normalized);
+      } catch {
+        return null;
+      }
+    },
+    { revalidate: 120, tags: ["catalogue"] }
+  );
 }
 
 export async function safeGetPolicyPage(slug: string) {

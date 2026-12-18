@@ -13,7 +13,9 @@ if (!process.env.DATABASE_URL && process.env.DB_HOST && process.env.DB_NAME && p
       host.endsWith(".tidbcloud.com") ||
       host.endsWith(".aivencloud.com") ||
       host.endsWith(".psdb.cloud"));
-  const query = needsSsl ? "?sslaccept=strict" : "";
+  const query = needsSsl
+    ? "?sslaccept=strict&connection_limit=8&pool_timeout=15"
+    : "?connection_limit=8&pool_timeout=15";
   process.env.DATABASE_URL = `mysql://${auth}@${host}:${port}/${encodeURIComponent(process.env.DB_NAME.trim())}${query}`;
 }
 

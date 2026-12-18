@@ -162,6 +162,7 @@ model Category {
 
   @@index([status])
   @@index([parentId])
+  @@index([status, archivedAt, sortOrder])
   @@map("categories")
 }
 
@@ -216,6 +217,9 @@ model Product {
   @@index([status])
   @@index([isFeatured])
   @@index([archivedAt])
+  @@index([status, archivedAt, createdAt])
+  @@index([status, archivedAt, basePrice])
+  @@index([status, archivedAt, isFeatured])
   @@map("products")
 }
 
@@ -348,6 +352,7 @@ model ProductVariant {
   @@index([productId])
   @@index([sku])
   @@index([isActive])
+  @@index([productId, archivedAt, isActive])
   @@map("product_variants")
 }
 
@@ -678,6 +683,7 @@ model Order {
   @@index([paymentStatus])
   @@index([customerId])
   @@index([createdAt])
+  @@index([orderStatus, paymentStatus, createdAt])
   @@map("orders")
 }
 
@@ -964,6 +970,7 @@ model Banner {
   updatedAt DateTime      @updatedAt
 
   @@index([status, placement])
+  @@index([status, placement, sortOrder])
   @@map("banners")
 }
 
@@ -978,6 +985,7 @@ model HomepageSection {
   updatedAt   DateTime      @updatedAt
 
   @@index([status])
+  @@index([status, sortOrder])
   @@map("homepage_sections")
 }
 
@@ -1007,6 +1015,7 @@ model Faq {
   updatedAt DateTime      @updatedAt
 
   @@index([status])
+  @@index([status, sortOrder])
   @@map("faqs")
 }
 
@@ -1022,6 +1031,7 @@ model Testimonial {
   createdAt   DateTime      @default(now())
 
   @@index([status])
+  @@index([status, sortOrder])
   @@map("testimonials")
 }
 
@@ -1171,6 +1181,7 @@ model StoreBranding {
   updatedAt       DateTime       @updatedAt
 
   @@index([status])
+  @@index([status, publishedAt])
   @@map("store_branding")
 }
 
@@ -1186,6 +1197,7 @@ model StoreThemeSettings {
   updatedAt   DateTime       @updatedAt
 
   @@index([status])
+  @@index([status, publishedAt])
   @@map("store_theme_settings")
 }
 

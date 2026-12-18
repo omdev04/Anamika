@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
-import { getProductDetailBySlug } from "@/modules/catalogue/service";
+import { safeGetProductDetailBySlug } from "@/modules/catalogue/storefront-helpers";
 import { getProductFallbackImage } from "@/modules/catalogue/fallback-image";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductReviewsSection } from "@/components/storefront/ProductReviewsSection";
@@ -14,12 +14,7 @@ import {
 export const dynamic = "force-dynamic";
 
 async function safeGetProduct(slug: string) {
-  if (!process.env.DATABASE_URL) return null;
-  try {
-    return await getProductDetailBySlug(slug);
-  } catch {
-    return null;
-  }
+  return safeGetProductDetailBySlug(slug);
 }
 
 export async function generateMetadata({

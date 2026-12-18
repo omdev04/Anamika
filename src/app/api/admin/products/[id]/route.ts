@@ -1,6 +1,7 @@
 import { PublishStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { invalidateCacheTags } from "@/lib/cache";
 import { requirePermission } from "@/modules/auth/rbac";
 import { authErrorResponse, requireAuth } from "@/modules/auth/session";
 import {
@@ -94,6 +95,7 @@ export async function PATCH(
 
     const { id } = await context.params;
     const product = await updateProduct(id, parsed.data);
+    invalidateCacheTags(["catalogue"]);
     return NextResponse.json({ product });
   } catch (error) {
     const handled = handleCatalogueError(error);
@@ -127,6 +129,7 @@ export async function POST(
 
     const { id } = await context.params;
     const result = await generateVariantMatrix(id, parsed.data.attributeValueGroups);
+    invalidateCacheTags(["catalogue"]);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     const handled = handleCatalogueError(error);
@@ -145,6 +148,7 @@ export async function DELETE(
 
     const { id } = await context.params;
     const product = await archiveProduct(id);
+    invalidateCacheTags(["catalogue"]);
     return NextResponse.json({ product });
   } catch (error) {
     const handled = handleCatalogueError(error);

@@ -4,6 +4,17 @@ import { PrismaClient } from "@prisma/client";
  * Builds a MySQL connection string from discrete DB_* env variables when
  * DATABASE_URL is not explicitly set, and populates process.env.DATABASE_URL.
  */
+function appendMysqlPoolParams(url: string): string {
+  let out = url;
+  if (!out.includes("connection_limit=")) {
+    out += out.includes("?") ? "&connection_limit=8" : "?connection_limit=8";
+  }
+  if (!out.includes("pool_timeout=")) {
+    out += out.includes("?") ? "&pool_timeout=15" : "?pool_timeout=15";
+  }
+  return out;
+}
+
 export function resolveDatabaseUrl(): string | undefined {
   if (process.env.DATABASE_URL) {
     let existing = process.env.DATABASE_URL.trim();
@@ -19,8 +30,9 @@ export function resolveDatabaseUrl(): string | undefined {
         existing.includes(".psdb.cloud"));
     if (needsSsl) {
       existing += existing.includes("?") ? "&sslaccept=strict" : "?sslaccept=strict";
-      process.env.DATABASE_URL = existing;
     }
+    existing = appendMysqlPoolParams(existing);
+    process.env.DATABASE_URL = existing;
     return existing;
   }
   const host = process.env.DB_HOST?.trim();
@@ -44,7 +56,9 @@ export function resolveDatabaseUrl(): string | undefined {
       host.endsWith(".aivencloud.com") ||
       host.endsWith(".psdb.cloud"));
   const query = needsSsl ? "?sslaccept=strict" : "";
-  const url = `mysql://${auth}@${host}:${port}/${encodeURIComponent(name)}${query}`;
+  const url = appendMysqlPoolParams(
+    `mysql://${auth}@${host}:${port}/${encodeURIComponent(name)}${query}`
+  );
   process.env.DATABASE_URL = url;
   return url;
 }

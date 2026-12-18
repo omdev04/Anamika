@@ -1,6 +1,7 @@
 import { PublishStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { invalidateCacheTags } from "@/lib/cache";
 import { requirePermission } from "@/modules/auth/rbac";
 import { authErrorResponse, requireAuth } from "@/modules/auth/session";
 import {
@@ -102,6 +103,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     }
 
     const product = await createProduct(parsed.data);
+    invalidateCacheTags(["catalogue"]);
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     const authRes = authErrorResponse(error);

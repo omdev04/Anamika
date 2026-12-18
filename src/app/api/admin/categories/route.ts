@@ -1,6 +1,7 @@
 import { PublishStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { invalidateCacheTags } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import { prismaErrorResponse } from "@/lib/prisma-errors";
 import { requirePermission } from "@/modules/auth/rbac";
@@ -103,6 +104,7 @@ export async function POST(req: Request): Promise<NextResponse> {
           status: data.status,
         },
       });
+      invalidateCacheTags(["catalogue"]);
       return NextResponse.json({ profession }, { status: 201 });
     }
 
@@ -122,6 +124,7 @@ export async function POST(req: Request): Promise<NextResponse> {
         status: data.status,
       },
     });
+    invalidateCacheTags(["catalogue"]);
     return NextResponse.json({ category }, { status: 201 });
   } catch (error) {
     const authRes = authErrorResponse(error);
@@ -163,6 +166,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
           ...(data.status !== undefined ? { status: data.status } : {}),
         },
       });
+      invalidateCacheTags(["catalogue"]);
       return NextResponse.json({ profession });
     }
 
@@ -175,6 +179,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
         ...(data.status !== undefined ? { status: data.status } : {}),
       },
     });
+    invalidateCacheTags(["catalogue"]);
     return NextResponse.json({ category });
   } catch (error) {
     const authRes = authErrorResponse(error);
@@ -205,6 +210,7 @@ export async function DELETE(req: Request): Promise<NextResponse> {
       },
     });
 
+    invalidateCacheTags(["catalogue"]);
     return NextResponse.json({ category });
   } catch (error) {
     const authRes = authErrorResponse(error);

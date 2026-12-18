@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { OrderStatus, PaymentStatus, PublishStatus } from "@prisma/client";
 import { ArrowRight, Boxes, Building2, Package, ShoppingBag } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { getAdminPageContext } from "@/lib/admin-page-context";
@@ -27,42 +26,36 @@ export default async function AdminDashboardPage() {
 
   if (!ctx.dbOffline && ctx.authorized) {
     try {
-      const [
-        totalOrders,
-        pendingFulfillment,
-        publishedProducts,
-        inventoryList,
-        openEnquiries,
-        revenueAgg,
-        latestOrders,
-      ] = await Promise.all([
-        prisma.order.count(),
-        prisma.order.count({
-          where: {
-            orderStatus: {
-              in: [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.READY_TO_SHIP],
-            },
-          },
-        }),
-        prisma.product.count({
-          where: { status: PublishStatus.PUBLISHED, archivedAt: null },
-        }),
-        prisma.inventory.findMany({
-          where: { variant: { archivedAt: null } },
-          select: { quantityOnHand: true, reservedQuantity: true, lowStockThreshold: true },
-        }),
-        prisma.bulkEnquiry.count({
-          where: { status: { in: ["NEW", "IN_REVIEW"] } },
-        }),
-        prisma.order.aggregate({
-          where: {
-            orderStatus: { not: OrderStatus.CANCELLED },
-            paymentStatus: {
-              in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED],
-            },
-          },
-          _sum: { grandTotal: true },
-        }),
+      const [aggRows, latestOrders] = await Promise.all([
+        prisma.$queryRaw<
+          Array<{
+            totalOrders: bigint | number;
+            pendingFulfillment: bigint | number;
+            publishedProducts: bigint | number;
+            lowStockCount: bigint | number;
+            openEnquiries: bigint | number;
+            grossRevenue: string | number | null;
+          }>
+        >`
+          SELECT
+            (SELECT COUNT(*) FROM \`orders\`) AS totalOrders,
+            (SELECT COUNT(*) FROM \`orders\` WHERE \`orderStatus\` IN ('CONFIRMED', 'PROCESSING', 'READY_TO_SHIP')) AS pendingFulfillment,
+            (SELECT COUNT(*) FROM \`products\` WHERE \`status\` = 'PUBLISHED' AND \`archivedAt\` IS NULL) AS publishedProducts,
+            (
+              SELECT COUNT(*)
+              FROM \`inventory\` i
+              INNER JOIN \`product_variants\` v ON v.\`id\` = i.\`variantId\`
+              WHERE v.\`archivedAt\` IS NULL
+                AND (i.\`quantityOnHand\` - i.\`reservedQuantity\`) <= i.\`lowStockThreshold\`
+            ) AS lowStockCount,
+            (SELECT COUNT(*) FROM \`bulk_enquiries\` WHERE \`status\` IN ('NEW', 'IN_REVIEW')) AS openEnquiries,
+            (
+              SELECT COALESCE(SUM(\`grandTotal\`), 0)
+              FROM \`orders\`
+              WHERE \`orderStatus\` != 'CANCELLED'
+                AND \`paymentStatus\` IN ('PAID', 'PARTIALLY_REFUNDED')
+            ) AS grossRevenue
+        `,
         prisma.order.findMany({
           orderBy: { createdAt: "desc" },
           take: 5,
@@ -77,17 +70,14 @@ export default async function AdminDashboardPage() {
         }),
       ]);
 
-      const lowStockCount = inventoryList.filter(
-        (i) => i.quantityOnHand - i.reservedQuantity <= i.lowStockThreshold
-      ).length;
-
+      const agg = aggRows[0];
       metrics = {
-        totalOrders,
-        pendingFulfillment,
-        publishedProducts,
-        lowStockCount,
-        openEnquiries,
-        grossRevenue: Number(revenueAgg._sum.grandTotal ?? 0),
+        totalOrders: Number(agg?.totalOrders ?? 0),
+        pendingFulfillment: Number(agg?.pendingFulfillment ?? 0),
+        publishedProducts: Number(agg?.publishedProducts ?? 0),
+        lowStockCount: Number(agg?.lowStockCount ?? 0),
+        openEnquiries: Number(agg?.openEnquiries ?? 0),
+        grossRevenue: Number(agg?.grossRevenue ?? 0),
       };
       recentOrders = latestOrders.map((o) => ({
         id: o.id,

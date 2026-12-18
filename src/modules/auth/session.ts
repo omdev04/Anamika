@@ -13,6 +13,46 @@ export { AuthError, ForbiddenError };
 
 export const SESSION_COOKIE_NAME = "anamika_session";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const SESSION_CACHE_TTL_MS = 15_000; // 15s L1 cache for fast navigation
+const MAX_SESSION_CACHE_ENTRIES = 500;
+
+interface CachedSessionEntry {
+  user: SessionUser | null;
+  expiresAt: number;
+}
+
+const globalForSessionCache = globalThis as unknown as {
+  __anamikaSessionCache?: Map<string, CachedSessionEntry>;
+};
+const sessionCache = globalForSessionCache.__anamikaSessionCache ?? new Map<string, CachedSessionEntry>();
+globalForSessionCache.__anamikaSessionCache = sessionCache;
+
+function isSessionCacheEnabled(): boolean {
+  return !process.env.VITEST && process.env.NODE_ENV !== "test";
+}
+
+function getCachedSession(tokenHash: string): SessionUser | null | undefined {
+  if (!isSessionCacheEnabled()) return undefined;
+  const entry = sessionCache.get(tokenHash);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    sessionCache.delete(tokenHash);
+    return undefined;
+  }
+  return entry.user;
+}
+
+function setCachedSession(tokenHash: string, user: SessionUser | null): void {
+  if (!isSessionCacheEnabled()) return;
+  if (sessionCache.size >= MAX_SESSION_CACHE_ENTRIES) {
+    const oldest = sessionCache.keys().next().value;
+    if (oldest !== undefined) sessionCache.delete(oldest);
+  }
+  sessionCache.set(tokenHash, {
+    user,
+    expiresAt: Date.now() + SESSION_CACHE_TTL_MS,
+  });
+}
 
 export function hashToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
@@ -175,6 +215,11 @@ export async function getSessionUser(req?: Request): Promise<SessionUser | null>
   }
 
   const tokenHash = hashToken(rawToken);
+  const cached = getCachedSession(tokenHash);
+  if (cached !== undefined) {
+    return cached;
+  }
+
   const session = await prisma.session.findUnique({
     where: { tokenHash },
     select: {
@@ -222,10 +267,12 @@ export async function getSessionUser(req?: Request): Promise<SessionUser | null>
   });
 
   if (!session) {
+    setCachedSession(tokenHash, null);
     return null;
   }
 
   if (session.revokedAt !== null || session.expiresAt.getTime() <= Date.now()) {
+    setCachedSession(tokenHash, null);
     return null;
   }
 
@@ -237,12 +284,13 @@ export async function getSessionUser(req?: Request): Promise<SessionUser | null>
       u.archivedAt !== null;
 
     if (isDeactivated) {
+      setCachedSession(tokenHash, null);
       return null;
     }
 
     const { roles, permissions } = extractUserRolesAndPermissions(u.roles ?? []);
 
-    return {
+    const sessionUser: SessionUser = {
       id: u.id,
       sessionId: session.id,
       type: "USER",
@@ -252,15 +300,18 @@ export async function getSessionUser(req?: Request): Promise<SessionUser | null>
       roles,
       permissions,
     };
+    setCachedSession(tokenHash, sessionUser);
+    return sessionUser;
   }
 
   if (session.customer) {
     const c = session.customer;
     if (c.archivedAt !== null) {
+      setCachedSession(tokenHash, null);
       return null;
     }
 
-    return {
+    const sessionUser: SessionUser = {
       id: c.id,
       sessionId: session.id,
       type: "CUSTOMER",
@@ -270,8 +321,11 @@ export async function getSessionUser(req?: Request): Promise<SessionUser | null>
       roles: [],
       permissions: [],
     };
+    setCachedSession(tokenHash, sessionUser);
+    return sessionUser;
   }
 
+  setCachedSession(tokenHash, null);
   return null;
 }
 
@@ -281,6 +335,7 @@ export async function revokeSession(rawToken: string): Promise<void> {
   }
 
   const tokenHash = hashToken(rawToken);
+  sessionCache.delete(tokenHash);
   await prisma.session.updateMany({
     where: { tokenHash, revokedAt: null },
     data: { revokedAt: new Date() },

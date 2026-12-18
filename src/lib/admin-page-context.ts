@@ -20,9 +20,8 @@ export async function getAdminPageContext(
   currentPath: string,
   requiredPermission?: PermissionCode
 ): Promise<AdminPageContext> {
-  const { branding } = await getPublishedThemeAndBranding();
-
   if (!process.env.DATABASE_URL) {
+    const { branding } = await getPublishedThemeAndBranding();
     return {
       user: null,
       dbOffline: true,
@@ -31,14 +30,14 @@ export async function getAdminPageContext(
     };
   }
 
-  let user: SessionUser | null = null;
-  let dbOffline = false;
+  const [{ branding }, sessionResult] = await Promise.all([
+    getPublishedThemeAndBranding(),
+    getSessionUser()
+      .then((resolved) => ({ user: resolved, dbOffline: false }))
+      .catch(() => ({ user: null as SessionUser | null, dbOffline: true })),
+  ]);
 
-  try {
-    user = await getSessionUser();
-  } catch {
-    dbOffline = true;
-  }
+  const { user, dbOffline } = sessionResult;
 
   if (dbOffline) {
     return {

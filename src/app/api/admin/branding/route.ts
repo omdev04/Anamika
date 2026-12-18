@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { invalidateCacheTags } from "@/lib/cache";
 import { requirePermission } from "@/modules/auth/rbac";
 import { authErrorResponse, requireAuth } from "@/modules/auth/session";
 import {
@@ -101,15 +102,18 @@ async function handleMutate(req: Request): Promise<NextResponse> {
         { branding: payload.branding, theme: payload.theme },
         user.id
       );
+      invalidateCacheTags(["branding"]);
       return NextResponse.json({ status: "PUBLISHED", ...published });
     }
 
     if (payload.action === "reset") {
       const resetResult = await resetThemeToDefault(user.id, payload.publishImmediately);
+      invalidateCacheTags(["branding"]);
       return NextResponse.json({ status: "RESET", ...resetResult });
     }
 
     const restored = await rollbackThemeVersion(payload.versionId, user.id);
+    invalidateCacheTags(["branding"]);
     return NextResponse.json({ status: "ROLLED_BACK", theme: restored });
   } catch (error) {
     const handled = handleBrandingError(error);
