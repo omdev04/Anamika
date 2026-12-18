@@ -6,7 +6,22 @@ import { PrismaClient } from "@prisma/client";
  */
 export function resolveDatabaseUrl(): string | undefined {
   if (process.env.DATABASE_URL) {
-    return process.env.DATABASE_URL;
+    let existing = process.env.DATABASE_URL.trim();
+    const sslDisabled = process.env.DB_SSL?.trim().toLowerCase() === "false";
+    const needsSsl =
+      !sslDisabled &&
+      !existing.includes("sslaccept=") &&
+      !existing.includes("sslmode=") &&
+      (process.env.DB_SSL?.trim().toLowerCase() === "true" ||
+        existing.includes(":4000/") ||
+        existing.includes(".tidbcloud.com") ||
+        existing.includes(".aivencloud.com") ||
+        existing.includes(".psdb.cloud"));
+    if (needsSsl) {
+      existing += existing.includes("?") ? "&sslaccept=strict" : "?sslaccept=strict";
+      process.env.DATABASE_URL = existing;
+    }
+    return existing;
   }
   const host = process.env.DB_HOST?.trim();
   const port = process.env.DB_PORT?.trim() || "3306";
