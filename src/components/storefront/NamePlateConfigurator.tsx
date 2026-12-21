@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { notifyCartUpdated } from "@/lib/cart-events";
+import { notifyCartDelta, notifyCartUpdated } from "@/lib/cart-events";
 import {
   AlertTriangle,
   Check,
-  CreditCard,
   Layers,
   Loader2,
   MessageCircle,
@@ -14,9 +13,12 @@ import {
   Plus,
   Shield,
   ShoppingBag,
-  Sparkles,
 } from "lucide-react";
 import { formatInr } from "@/components/storefront/ProductCard";
+import {
+  ProductImageGallery,
+  type GalleryImageItem,
+} from "@/components/storefront/ProductImageGallery";
 import {
   NamePlateValidationError,
   calculateNamePlatePrice,
@@ -29,6 +31,7 @@ import {
 interface NamePlateConfiguratorProps {
   config: NamePlateConfig;
   whatsappNumber?: string;
+  galleryImages?: GalleryImageItem[];
 }
 
 interface VerifiedQuoteResponse {
@@ -61,6 +64,13 @@ const MATERIAL_DESCRIPTIONS: Record<string, string> = {
 export function NamePlateConfigurator({
   config,
   whatsappNumber = "919876543210",
+  galleryImages = [
+    {
+      id: "nameplate-default",
+      url: "/images/prod-nameplate.jpg",
+      alt: "Custom Engraved Medical Name Plate",
+    },
+  ],
 }: NamePlateConfiguratorProps) {
   const defaultCategory = config.categories[0]?.category ?? "Doctor";
   const materialKeys = Object.keys(config.materials);
@@ -201,6 +211,7 @@ export function NamePlateConfigurator({
       return;
     }
 
+    notifyCartDelta(quantity);
     setAddingToCart(true);
     try {
       const res = await fetch("/api/cart", {
@@ -208,6 +219,7 @@ export function NamePlateConfigurator({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           quantity,
+          fast: true,
           namePlate: {
             category,
             printedName,
@@ -218,15 +230,16 @@ export function NamePlateConfigurator({
           },
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        notifyCartDelta(-quantity);
         setValidationError(data.error ?? "Unable to add Name Plate to cart.");
         return;
       }
       notifyCartUpdated(data);
-      router.refresh();
       router.push("/cart");
     } catch {
+      notifyCartDelta(-quantity);
       setValidationError("Network error while adding Name Plate to cart.");
     } finally {
       setAddingToCart(false);
@@ -246,123 +259,32 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
 
   const whatsappHref = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(whatsappText)}`;
 
-  const isLightPlate =
-    livePricing.plateColourHex.toUpperCase() === "#FFFFFF" ||
-    livePricing.plateTextHex.toUpperCase() !== "#FFFFFF";
-
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-      {/* Live Preview Stage */}
-      <section aria-label="Live Name Plate Preview" className="lg:sticky lg:top-24 lg:col-span-5">
-        <div className="rounded-3xl border border-brand-border bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-heading text-xs font-bold uppercase tracking-wider text-brand-secondary">
-              Live Badge Preview
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-mint px-3 py-1 font-heading text-[11px] font-semibold text-brand-primary">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+      {/* Left Sticky Column: Admin-Uploaded Name Plate Photo Gallery */}
+      <section aria-label="Name Plate Photos" className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
+        <ProductImageGallery images={galleryImages} productName="Custom Medical Name Plate" />
+
+        {/* Compact Selection Summary & Policy Notice */}
+        <div className="mt-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-border bg-white px-4 py-3 text-xs">
+            <span className="inline-flex items-center gap-2 font-heading font-bold text-brand-primary">
               <span
-                className="h-2.5 w-2.5 rounded-full border border-black/20"
+                className="h-3 w-3 rounded-full border border-black/20"
                 style={{ backgroundColor: livePricing.plateColourHex }}
                 aria-hidden="true"
               />
-              {livePricing.plateColour}
+              {category} ({livePricing.plateColour})
+            </span>
+            <span className="font-medium text-brand-muted">
+              {material} · {fitting}
+              {glassShield ? " · Glass" : ""}
             </span>
           </div>
 
-          {/* Preview Canvas */}
-          <div className="mt-4 flex min-h-[210px] items-center justify-center rounded-2xl border border-brand-border bg-slate-100/80 p-4 sm:p-6">
-            <div
-              data-testid="nameplate-preview-card"
-              className={`relative w-full max-w-[320px] overflow-hidden rounded-xl px-5 py-6 text-center shadow-lg transition-colors duration-200 ${
-                isLightPlate ? "border border-slate-300" : "border border-white/20"
-              }`}
-              style={{
-                backgroundColor: livePricing.plateColourHex,
-                color: livePricing.plateTextHex,
-              }}
-            >
-              {/* Brass Coated subtle top-bottom rim accent */}
-              {material === "Brass Coated" && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-1 rounded-lg border-2 border-amber-300/75"
-                />
-              )}
-
-              {/* Glass Shield glossy diagonal highlight */}
-              {glassShield && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-white/10"
-                />
-              )}
-
-              <p className="relative break-words font-heading text-lg font-bold tracking-wide sm:text-xl">
-                {printedName.trim() || "Dr. Anamika Sharma"}
-              </p>
-
-              {(designation.trim() || !printedName.trim()) && (
-                <p
-                  className="relative mt-1 break-words text-xs font-medium tracking-wide opacity-90 sm:text-sm"
-                  style={{ color: livePricing.plateTextHex }}
-                >
-                  {designation.trim() || (printedName.trim() ? "" : "Dept. of General Medicine")}
-                </p>
-              )}
-
-              <div className="relative mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-85">
-                <span>{category}</span>
-                <span aria-hidden="true">•</span>
-                <span>{material}</span>
-                {glassShield && (
-                  <>
-                    <span aria-hidden="true">•</span>
-                    <span>Glass Shield</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Selected Specification Pills */}
-          <dl className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-xl border border-brand-border bg-brand-bg p-3">
-              <dt className="font-heading text-[11px] font-semibold uppercase text-brand-muted">
-                Category Colour
-              </dt>
-              <dd className="mt-0.5 font-heading font-bold text-brand-primary">
-                {category} ({livePricing.plateColour})
-              </dd>
-            </div>
-            <div className="rounded-xl border border-brand-border bg-brand-bg p-3">
-              <dt className="font-heading text-[11px] font-semibold uppercase text-brand-muted">
-                Fitting &amp; Shield
-              </dt>
-              <dd className="mt-0.5 font-heading font-bold text-brand-primary">
-                {fitting} {glassShield ? "+ Glass" : ""}
-              </dd>
-            </div>
-          </dl>
-
-          {/* Policy & Prepaid Constraints */}
-          <div className="mt-4 space-y-2.5">
-            <div className="flex items-start gap-2.5 rounded-xl border border-brand-border bg-brand-mint/50 p-3 text-xs text-brand-primary">
-              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-brand-secondary" aria-hidden="true" />
-              <div>
-                <p className="font-heading font-bold">Prepaid Only (COD Disabled)</p>
-                <p className="mt-0.5 text-brand-muted">
-                  Made-to-order personalised name plates require online payment. No stock limit.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-brand-primary">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-              <p>
-                No replacement or return on personalised name plates. Please verify spelling and
-                category colour carefully.
-              </p>
-            </div>
+          <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-brand-primary">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <p>No replacement or return on personalised name plates.</p>
           </div>
         </div>
       </section>
@@ -708,12 +630,12 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
           </div>
         )}
 
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <button
             type="button"
             disabled={addingToCart}
             onClick={handleAddNamePlateToCart}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {addingToCart ? (
               <>
@@ -728,32 +650,14 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
             )}
           </button>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-primary px-5 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Verifying...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                <span>Verify &amp; Lock Quote</span>
-              </>
-            )}
-          </button>
-
           <a
             href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-border px-5 font-heading text-sm font-semibold text-brand-primary transition hover:border-brand-primary"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-brand-border bg-white px-5 font-heading text-sm font-semibold text-brand-primary transition hover:border-brand-primary hover:bg-brand-mint/30"
           >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <span>WhatsApp</span>
+            <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <span>Order on WhatsApp</span>
           </a>
         </div>
       </form>

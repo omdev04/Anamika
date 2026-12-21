@@ -54,34 +54,35 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <div className="border-b border-brand-border pb-6">
-        <p className="font-heading text-xs font-bold uppercase tracking-wider text-brand-secondary">
-          Storefront Catalogue
-        </p>
-        <h1 className="mt-1 font-heading text-2xl font-bold text-brand-primary sm:text-3xl">
-          Shop All Apparel
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-brand-muted">
-          Filter by profession, category, size, colour, or fabric. Please review our{" "}
-          <Link href="/size-chart" className="font-semibold text-brand-secondary underline">
-            size chart
-          </Link>{" "}
-          before ordering.
-        </p>
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+      <div className="border-b border-brand-border pb-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="font-heading text-xl font-bold text-brand-primary sm:text-2xl">
+            Shop All
+          </h1>
+          <Link
+            href="/size-chart"
+            className="shrink-0 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-2 hover:text-brand-primary"
+          >
+            Size Chart
+          </Link>
+        </div>
 
-        {/* Quick Product Type / Category Selector */}
+        {/* Quick Category Selector (single scrollable row on mobile) */}
         {taxonomies.categories.length > 0 && (
-          <div className="mt-5 flex flex-wrap gap-2" aria-label="Product Types">
+          <div
+            className="-mx-4 mt-3.5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+            aria-label="Product Types"
+          >
             <Link
               href="/shop"
-              className={`inline-flex min-h-[38px] items-center rounded-full border px-4 font-heading text-xs font-semibold transition ${
+              className={`inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 font-heading text-xs font-semibold transition ${
                 !categorySlug
                   ? "border-brand-primary bg-brand-primary text-white"
                   : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
               }`}
             >
-              All Types
+              All
             </Link>
             {taxonomies.categories.map((cat) => {
               const active = categorySlug === cat.slug;
@@ -89,7 +90,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 <Link
                   key={cat.slug}
                   href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                  className={`inline-flex min-h-[38px] items-center rounded-full border px-4 font-heading text-xs font-semibold transition ${
+                  className={`inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 font-heading text-xs font-semibold transition ${
                     active
                       ? "border-brand-primary bg-brand-primary text-white"
                       : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
@@ -103,7 +104,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         )}
       </div>
 
-      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="mt-4 flex flex-col gap-5 sm:mt-6 sm:gap-6 lg:flex-row lg:items-start">
         <Suspense fallback={<div className="h-12 w-full rounded-xl bg-white lg:w-64" />}>
           <FilterDrawer
             categories={taxonomies.categories.map((c) => ({ label: c.name, value: c.slug }))}
@@ -122,7 +123,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           </Suspense>
 
           {result.items.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
               {result.items.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

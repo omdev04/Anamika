@@ -59,6 +59,7 @@ function handleCartError(error: unknown): NextResponse {
   ) {
     return NextResponse.json({ error: error.message }, { status: error.statusCode });
   }
+  console.error("[api/cart] unexpected error:", error);
   return NextResponse.json(
     { error: "Unable to process cart request" },
     { status: 500 }
@@ -121,6 +122,7 @@ const addItemSchema = z.object({
   quantity: z.number().int().min(1).max(100).optional(),
   customText: z.string().max(60).optional(),
   couponCode: z.string().max(64).nullable().optional(),
+  fast: z.boolean().optional(),
   namePlate: z
     .object({
       category: z.string(),
@@ -161,6 +163,7 @@ export async function POST(req: Request): Promise<NextResponse> {
             quantity: data.quantity,
             customText: data.customText,
             namePlate: data.namePlate,
+            fast: data.fast,
           });
 
     const res = NextResponse.json(summary, { status: 200 });

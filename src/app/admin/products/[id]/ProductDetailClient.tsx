@@ -1,8 +1,19 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, ImagePlus, Plus, Save, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Save,
+  Star,
+  Trash2,
+  Upload,
+} from "lucide-react";
 
 export interface AdminVariantRow {
   id: string;
@@ -33,6 +44,7 @@ export function ProductDetailClient({
   const [variants, setVariants] = useState(initialVariants);
   const [images, setImages] = useState(initialImages);
   const [message, setMessage] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const [newSku, setNewSku] = useState("");
@@ -42,10 +54,15 @@ export function ProductDetailClient({
 
   const [imageUrl, setImageUrl] = useState("");
   const [altText, setAltText] = useState("");
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   async function saveVariant(v: AdminVariantRow) {
     setSavingId(v.id);
     setMessage(null);
+    setErrorMsg(null);
     try {
       const res = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}/variants`, {
         method: "PATCH",
@@ -59,7 +76,7 @@ export function ProductDetailClient({
       });
       const json = await res.json();
       if (!res.ok) {
-        setMessage(json.error || "Failed to update variant");
+        setErrorMsg(json.error || "Failed to update variant");
         return;
       }
       setMessage(`Saved ${v.sku}.`);
@@ -71,6 +88,7 @@ export function ProductDetailClient({
   async function addVariant(e: FormEvent) {
     e.preventDefault();
     setMessage(null);
+    setErrorMsg(null);
     const res = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}/variants`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -83,7 +101,7 @@ export function ProductDetailClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(json.error || "Failed to add variant");
+      setErrorMsg(json.error || "Failed to add variant");
       return;
     }
     setVariants((prev) => [
@@ -101,9 +119,88 @@ export function ProductDetailClient({
     setMessage("Variant added.");
   }
 
+  async function uploadMultipleFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (files.length === 0) {
+      setErrorMsg("Please select valid image files (PNG, JPG, WebP).");
+      return;
+    }
+
+    setUploadingFiles(true);
+    setMessage(null);
+    setErrorMsg(null);
+    const uploadedRecords: Array<{ url: string; altText: string; isPrimary: boolean }> = [];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        const formData = new FormData();
+        formData.append("kind", "product");
+        formData.append("file", file);
+
+        const uploadRes = await fetch("/api/admin/branding/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const uploadJson = await uploadRes.json().catch(() => ({}));
+        if (!uploadRes.ok || !uploadJson.url) {
+          throw new Error(uploadJson.error || `Failed to upload ${file.name}`);
+        }
+        uploadedRecords.push({
+          url: uploadJson.url,
+          altText: altText.trim() || product.name,
+          isPrimary: images.length === 0 && i === 0,
+        });
+      }
+
+      setUploadProgress("Saving gallery...");
+      const saveRes = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}/images`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ images: uploadedRecords }),
+      });
+      const saveJson = await saveRes.json().catch(() => ({}));
+      if (!saveRes.ok) {
+        throw new Error(saveJson.error || "Failed to save uploaded images");
+      }
+
+      const added = Array.isArray(saveJson.images)
+        ? saveJson.images
+        : saveJson.image
+          ? [saveJson.image]
+          : [];
+      setImages((prev) => [...prev, ...added]);
+      setAltText("");
+      setMessage(`${added.length} product photo(s) uploaded successfully.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setUploadingFiles(false);
+      setUploadProgress(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    if (e.target.files && e.target.files.length > 0) {
+      void uploadMultipleFiles(e.target.files);
+    }
+  }
+
+  function handleDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setIsDragging(false);
+    if (!canWrite || uploadingFiles) return;
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      void uploadMultipleFiles(e.dataTransfer.files);
+    }
+  }
+
   async function addImage(e: FormEvent) {
     e.preventDefault();
     setMessage(null);
+    setErrorMsg(null);
     const res = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}/images`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -115,7 +212,7 @@ export function ProductDetailClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(json.error || "Failed to add image");
+      setErrorMsg(json.error || "Failed to add image");
       return;
     }
     setImages((prev) => [...prev, json.image]);
@@ -124,7 +221,50 @@ export function ProductDetailClient({
     setMessage("Product photo added.");
   }
 
+  async function setPrimaryImage(imageId: string) {
+    setMessage(null);
+    setErrorMsg(null);
+    const res = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}/images`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "set_primary", imageId }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setErrorMsg(json.error || "Failed to set primary photo");
+      return;
+    }
+    if (Array.isArray(json.images)) {
+      setImages(json.images);
+    }
+    setMessage("Primary photo updated.");
+  }
+
+  async function moveImage(index: number, direction: -1 | 1) {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= images.length) return;
+    const reordered = [...images];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIdx, 0, moved);
+    setImages(reordered);
+
+    const res = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}/images`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "reorder", orderedIds: reordered.map((i) => i.id) }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(json.images)) {
+      setImages(json.images);
+      setMessage("Photo order updated.");
+    } else if (!res.ok) {
+      setErrorMsg(json.error || "Failed to reorder photos");
+    }
+  }
+
   async function deleteImage(imageId: string) {
+    setMessage(null);
+    setErrorMsg(null);
     const res = await fetch(
       `/api/admin/products/${encodeURIComponent(product.id)}/images?imageId=${encodeURIComponent(
         imageId
@@ -132,7 +272,13 @@ export function ProductDetailClient({
       { method: "DELETE" }
     );
     if (res.ok) {
-      setImages((prev) => prev.filter((img) => img.id !== imageId));
+      setImages((prev) => {
+        const remaining = prev.filter((img) => img.id !== imageId);
+        if (remaining.length > 0 && !remaining.some((img) => img.isPrimary)) {
+          remaining[0] = { ...remaining[0], isPrimary: true };
+        }
+        return remaining;
+      });
       setMessage("Photo removed.");
     }
   }
@@ -163,46 +309,155 @@ export function ProductDetailClient({
       </div>
 
       {message && (
-        <div className="rounded-xl border border-brand-border bg-white px-4 py-3 text-sm text-brand-primary">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
           {message}
         </div>
       )}
+      {errorMsg && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+          {errorMsg}
+        </div>
+      )}
 
-      {/* Product Photos */}
+      {/* Product Multi-Image Gallery */}
       <section className="rounded-2xl border border-brand-border bg-white p-5">
-        <h3 className="font-heading text-base font-bold text-brand-primary">Product Photos</h3>
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {images.map((img) => (
-            <div key={img.id} className="overflow-hidden rounded-xl border border-brand-border">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={img.url}
-                alt={img.altText || product.name}
-                className="aspect-square w-full object-cover"
-              />
-              <div className="flex items-center justify-between px-2.5 py-2 text-xs">
-                <span className="truncate font-semibold text-brand-primary">
-                  {img.isPrimary ? "Primary" : "Gallery"}
-                </span>
-                {canWrite && (
-                  <button
-                    type="button"
-                    onClick={() => deleteImage(img.id)}
-                    aria-label="Remove photo"
-                    className="text-red-600 hover:text-red-800"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-heading text-base font-bold text-brand-primary">
+              Product Photos ({images.length})
+            </h3>
+            <p className="text-xs text-brand-muted">
+              Upload multiple photos. Storefront cards auto-scroll through them on hover.
+            </p>
+          </div>
         </div>
 
+        {/* Multi-File Upload Dropzone */}
         {canWrite && (
-          <form onSubmit={addImage} className="mt-4 flex flex-wrap items-end gap-3 border-t border-brand-border pt-4">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            onClick={() => !uploadingFiles && fileInputRef.current?.click()}
+            className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition ${
+              isDragging
+                ? "border-brand-primary bg-brand-mint/50"
+                : "border-brand-border bg-brand-bg/60 hover:border-brand-primary/50 hover:bg-brand-mint/25"
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            {uploadingFiles ? (
+              <>
+                <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
+                <p className="mt-2 font-heading text-sm font-semibold text-brand-primary">
+                  {uploadProgress || "Uploading..."}
+                </p>
+              </>
+            ) : (
+              <>
+                <Upload className="h-7 w-7 text-brand-primary" />
+                <p className="mt-2 font-heading text-sm font-semibold text-brand-primary">
+                  Click to select or drag &amp; drop multiple photos
+                </p>
+                <p className="mt-0.5 text-xs text-brand-muted">
+                  PNG, JPG or WebP — select multiple files at once
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Current Gallery Grid with Reorder / Set Primary / Delete */}
+        {images.length > 0 && (
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {images.map((img, idx) => (
+              <div
+                key={img.id}
+                className={`group overflow-hidden rounded-xl border bg-white ${
+                  img.isPrimary ? "border-brand-primary ring-2 ring-brand-primary/20" : "border-brand-border"
+                }`}
+              >
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-brand-bg">
+                  {/* eslint-disable-next-line @next/next/img-element */}
+                  <img
+                    src={img.url}
+                    alt={img.altText || product.name}
+                    className="h-full w-full object-cover object-top"
+                  />
+                  {img.isPrimary && (
+                    <span className="absolute left-2 top-2 rounded-full bg-brand-primary px-2 py-0.5 font-heading text-[10px] font-semibold text-white">
+                      Primary
+                    </span>
+                  )}
+                </div>
+
+                {canWrite && (
+                  <div className="flex items-center justify-between gap-1 border-t border-brand-border px-2 py-1.5">
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveImage(idx, -1)}
+                        aria-label="Move photo left"
+                        className="rounded p-1 text-brand-primary hover:bg-brand-mint disabled:opacity-30"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === images.length - 1}
+                        onClick={() => moveImage(idx, 1)}
+                        aria-label="Move photo right"
+                        className="rounded p-1 text-brand-primary hover:bg-brand-mint disabled:opacity-30"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {!img.isPrimary && (
+                        <button
+                          type="button"
+                          onClick={() => setPrimaryImage(img.id)}
+                          title="Set as primary photo"
+                          aria-label="Set as primary photo"
+                          className="rounded p-1 text-amber-600 hover:bg-amber-50"
+                        >
+                          <Star className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => deleteImage(img.id)}
+                        title="Remove photo"
+                        aria-label="Remove photo"
+                        className="rounded p-1 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Optional Add by External URL */}
+        {canWrite && (
+          <form onSubmit={addImage} className="mt-5 flex flex-wrap items-end gap-3 border-t border-brand-border pt-4">
             <div className="min-w-[220px] flex-1">
-              <label className="block text-xs font-semibold text-brand-primary">Image URL *</label>
+              <label className="block text-xs font-semibold text-brand-primary">Or Add by Image URL</label>
               <input
                 type="text"
                 required
@@ -224,10 +479,10 @@ export function ProductDetailClient({
             </div>
             <button
               type="submit"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-brand-primary-button px-5 text-xs font-semibold text-brand-button-text"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-brand-primary px-5 text-xs font-semibold text-brand-primary hover:bg-brand-primary hover:text-white"
             >
               <ImagePlus className="h-4 w-4" />
-              Add Photo
+              Add URL
             </button>
           </form>
         )}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Check, SlidersHorizontal, X } from "lucide-react";
 
 export interface FilterOption {
   label: string;
@@ -17,6 +17,58 @@ interface FilterDrawerProps {
   materials?: FilterOption[];
   fittings?: FilterOption[];
   totalCount: number;
+}
+
+function FilterCheckList({
+  title,
+  options,
+  activeValue,
+  onToggle,
+}: {
+  title: string;
+  options: FilterOption[];
+  activeValue: string;
+  onToggle: (value: string) => void;
+}) {
+  if (options.length === 0) return null;
+
+  return (
+    <div className="border-t border-brand-border/70 pt-3.5">
+      <p className="mb-2 font-heading text-[11px] font-bold uppercase tracking-wider text-brand-primary">
+        {title}
+      </p>
+      <ul className="space-y-0.5">
+        {options.map((opt) => {
+          const active = activeValue === opt.value;
+          return (
+            <li key={opt.value}>
+              <button
+                type="button"
+                onClick={() => onToggle(active ? "" : opt.value)}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] transition ${
+                  active
+                    ? "bg-brand-mint/70 font-semibold text-brand-primary"
+                    : "text-brand-text/80 hover:bg-brand-bg hover:text-brand-primary"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
+                    active
+                      ? "border-brand-primary bg-brand-primary text-white"
+                      : "border-brand-border bg-white"
+                  }`}
+                >
+                  {active && <Check className="h-3 w-3" strokeWidth={2.8} />}
+                </span>
+                <span className="truncate">{opt.label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 export function FilterDrawer({
@@ -44,6 +96,15 @@ export function FilterDrawer({
   const currentMaterial = searchParams.get("material") ?? "";
   const currentFitting = searchParams.get("fitting") ?? "";
 
+  const activeCount = [
+    currentCategory,
+    currentProfession,
+    currentSize,
+    currentColour,
+    currentMaterial,
+    currentFitting,
+  ].filter(Boolean).length;
+
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams.toString());
     if (value) {
@@ -60,119 +121,43 @@ export function FilterDrawer({
     router.push(pathname);
   };
 
-  const hasActiveFilters = Boolean(
-    currentCategory ||
-      currentProfession ||
-      currentSize ||
-      currentColour ||
-      currentMaterial ||
-      currentFitting
-  );
-
   const filterBody = (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       <div className="flex items-center justify-between">
-        <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-brand-primary">
-          Filter Products
+        <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-brand-primary">
+          Filters {activeCount > 0 && `(${activeCount})`}
         </h2>
-        {hasActiveFilters && (
+        {activeCount > 0 && (
           <button
             type="button"
             onClick={clearAll}
-            className="inline-flex min-h-[44px] items-center px-3 font-heading text-xs font-semibold text-brand-secondary underline underline-offset-4"
+            className="font-heading text-[11px] font-semibold text-brand-secondary hover:underline"
           >
             Clear all
           </button>
         )}
       </div>
 
-      {categories.length > 0 && (
-        <div>
-          <p className="font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted">
-            Category
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {categories.map((opt) => {
-              const active = currentCategory === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateParam("category", active ? "" : opt.value)}
-                  className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold transition ${
-                    active
-                      ? "border-brand-primary bg-brand-primary text-white"
-                      : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <FilterCheckList
+        title="Category"
+        options={categories}
+        activeValue={currentCategory}
+        onToggle={(val) => updateParam("category", val)}
+      />
 
-      {professions.length > 0 && (
-        <div>
-          <p className="font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted">
-            Profession
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {professions.map((opt) => {
-              const active = currentProfession === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateParam("profession", active ? "" : opt.value)}
-                  className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold transition ${
-                    active
-                      ? "border-brand-secondary bg-brand-secondary text-white"
-                      : "border-brand-border bg-white text-brand-primary hover:border-brand-secondary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {fittings.length > 0 && (
-        <div>
-          <p className="font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted">
-            Fit / Style
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {fittings.map((opt) => {
-              const active = currentFitting === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateParam("fitting", active ? "" : opt.value)}
-                  className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold transition ${
-                    active
-                      ? "border-brand-primary bg-brand-primary text-white"
-                      : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <FilterCheckList
+        title="Profession"
+        options={professions}
+        activeValue={currentProfession}
+        onToggle={(val) => updateParam("profession", val)}
+      />
 
       {sizes.length > 0 && (
-        <div>
-          <p className="font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted">
+        <div className="border-t border-brand-border/70 pt-3.5">
+          <p className="mb-2 font-heading text-[11px] font-bold uppercase tracking-wider text-brand-primary">
             Size
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {sizes.map((opt) => {
               const active = currentSize === opt.value;
               return (
@@ -180,10 +165,10 @@ export function FilterDrawer({
                   key={opt.value}
                   type="button"
                   onClick={() => updateParam("size", active ? "" : opt.value)}
-                  className={`min-h-[44px] min-w-[44px] rounded-full border px-3 text-xs font-semibold transition ${
+                  className={`inline-flex h-8 min-w-[38px] items-center justify-center whitespace-nowrap rounded-md border px-2.5 text-[11px] font-semibold transition ${
                     active
                       ? "border-brand-primary bg-brand-primary text-white"
-                      : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
+                      : "border-brand-border bg-white text-brand-text/85 hover:border-brand-primary hover:text-brand-primary"
                   }`}
                 >
                   {opt.label}
@@ -195,11 +180,11 @@ export function FilterDrawer({
       )}
 
       {colours.length > 0 && (
-        <div>
-          <p className="font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted">
+        <div className="border-t border-brand-border/70 pt-3.5">
+          <p className="mb-2 font-heading text-[11px] font-bold uppercase tracking-wider text-brand-primary">
             Colour
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {colours.map((opt) => {
               const active = currentColour === opt.value;
               return (
@@ -207,10 +192,10 @@ export function FilterDrawer({
                   key={opt.value}
                   type="button"
                   onClick={() => updateParam("colour", active ? "" : opt.value)}
-                  className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold transition ${
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                     active
                       ? "border-brand-primary bg-brand-primary text-white"
-                      : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
+                      : "border-brand-border bg-white text-brand-text/85 hover:border-brand-primary hover:text-brand-primary"
                   }`}
                 >
                   {opt.label}
@@ -221,86 +206,101 @@ export function FilterDrawer({
         </div>
       )}
 
-      {materials.length > 0 && (
-        <div>
-          <p className="font-heading text-xs font-semibold uppercase tracking-wider text-brand-muted">
-            Material
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {materials.map((opt) => {
-              const active = currentMaterial === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateParam("material", active ? "" : opt.value)}
-                  className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold transition ${
-                    active
-                      ? "border-brand-primary bg-brand-primary text-white"
-                      : "border-brand-border bg-white text-brand-primary hover:border-brand-primary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <FilterCheckList
+        title="Fit / Style"
+        options={fittings}
+        activeValue={currentFitting}
+        onToggle={(val) => updateParam("fitting", val)}
+      />
+
+      <FilterCheckList
+        title="Material"
+        options={materials}
+        activeValue={currentMaterial}
+        onToggle={(val) => updateParam("material", val)}
+      />
     </div>
   );
 
   return (
     <>
+      {/* Mobile Filter Trigger Bar */}
       <div className="flex items-center justify-between gap-3 lg:hidden">
         <button
           type="button"
           data-testid="mobile-filter-toggle"
           onClick={() => setMobileOpen(true)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-brand-primary bg-white px-4 font-heading text-xs font-semibold text-brand-primary"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary shadow-xs transition hover:border-brand-primary"
         >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          <span>Filters</span>
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Filters{activeCount > 0 ? ` (${activeCount})` : ""}</span>
         </button>
         <p className="font-mono text-xs text-brand-muted">
-          {totalCount} {totalCount === 1 ? "product" : "products"}
+          {totalCount} {totalCount === 1 ? "item" : "items"}
         </p>
       </div>
 
-      <aside className="hidden w-64 shrink-0 rounded-2xl border border-brand-border bg-white p-5 lg:block">
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden w-56 shrink-0 rounded-2xl border border-brand-border/80 bg-white p-4 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto xl:w-60">
         {filterBody}
       </aside>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/40"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-          <aside
-            data-testid="mobile-filter-drawer"
-            aria-label="Filter products"
-            className="fixed inset-y-0 right-0 flex w-80 max-w-[90vw] flex-col overflow-y-auto bg-brand-bg p-5 shadow-2xl"
-          >
-            <div className="mb-4 flex items-center justify-between border-b border-brand-border pb-3">
-              <span className="font-heading text-sm font-bold text-brand-primary">
-                Refine Results
-              </span>
+      {/* Mobile Slide-Over Filter Drawer */}
+      <div
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 z-50 transition-opacity duration-200 lg:hidden ${
+          mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
+        <div
+          className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+        <aside
+          data-testid="mobile-filter-drawer"
+          aria-label="Filter products"
+          className={`fixed inset-y-0 right-0 flex h-dvh w-80 max-w-[88vw] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
+            mobileOpen ? "translate-x-0" : "translate-x-full"
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-brand-border px-4 py-3.5">
+            <span className="font-heading text-sm font-bold text-brand-primary">
+              Refine Results
+            </span>
+            <button
+              type="button"
+              data-testid="mobile-filter-close"
+              aria-label="Close filters"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-primary transition hover:bg-brand-mint"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4">{filterBody}</div>
+
+          <div className="flex items-center gap-2 border-t border-brand-border p-3.5">
+            {activeCount > 0 && (
               <button
                 type="button"
-                data-testid="mobile-filter-close"
-                aria-label="Close filters"
-                onClick={() => setMobileOpen(false)}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-brand-border bg-white text-brand-primary"
+                onClick={clearAll}
+                className="flex h-10 flex-1 items-center justify-center rounded-full border border-brand-border font-heading text-xs font-semibold text-brand-primary"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                Clear All
               </button>
-            </div>
-            {filterBody}
-          </aside>
-        </div>
-      )}
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="flex h-10 flex-1 items-center justify-center rounded-full bg-brand-primary font-heading text-xs font-semibold text-white"
+            >
+              Show {totalCount} Items
+            </button>
+          </div>
+        </aside>
+      </div>
     </>
   );
 }

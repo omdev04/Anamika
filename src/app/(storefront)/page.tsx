@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   Activity,
   ArrowRight,
+  ArrowUpRight,
   Award,
   BadgeCheck,
   Building2,
@@ -20,6 +21,18 @@ import {
 } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { HeroBannerCarousel, type HeroSlide } from "@/components/storefront/HeroBannerCarousel";
+import {
+  Award3DIcon,
+  Dental3DIcon,
+  Doctor3DIcon,
+  Industrial3DIcon,
+  Manufacturer3DIcon,
+  Nursing3DIcon,
+  Paramedical3DIcon,
+  Shield3DIcon,
+  Student3DIcon,
+  Truck3DIcon,
+} from "@/components/ui/Trust3DIcons";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { getPublishedHomeCmsData } from "@/modules/cms/service";
 import { getProductFallbackImage } from "@/modules/catalogue/fallback-image";
@@ -41,9 +54,9 @@ const FALLBACK_CATEGORIES = [
   { name: "Doctor Aprons", slug: "doctor-aprons", image: "/images/prod-apron.jpg", subtitle: "Sizes 30–48" },
   { name: "Nursing Uniforms", slug: "nursing-uniforms", image: "/images/prod-nursing.jpg", subtitle: "Camel & White" },
   { name: "Scrubs & OT Dress", slug: "scrubs-ot-dress", image: "/images/prod-scrubs.jpg", subtitle: "S/M to 5XL" },
-  { name: "Winter Sweaters", slug: "sweaters", image: "/images/prod-accessories.jpg", subtitle: "Hospital Knit" },
+  { name: "Winter Sweaters", slug: "sweaters", image: "/images/prod-sweater.jpg", subtitle: "Hospital Knit" },
   { name: "Name Plates", slug: "name-plates", image: "/images/prod-nameplate.jpg", subtitle: "14 Role Colours" },
-  { name: "ID Accessories", slug: "accessories", image: "/images/prod-accessories.jpg", subtitle: "Lanyards & Holders" },
+  { name: "ID Accessories", slug: "accessories", image: "/images/prod-id-accessories.jpg", subtitle: "Lanyards & Holders" },
 ];
 
 const FALLBACK_PROFESSIONS = [
@@ -115,13 +128,13 @@ const FALLBACK_TESTIMONIALS = [
   },
 ];
 
-function getProfessionIcon(slug: string) {
-  if (slug.includes("nurs")) return HeartPulse;
-  if (slug.includes("paramedical") || slug.includes("ot")) return Activity;
-  if (slug.includes("student")) return GraduationCap;
-  if (slug.includes("dental")) return Sparkles;
-  if (slug.includes("industrial")) return Building2;
-  return Stethoscope;
+function getProfession3DIcon(slug: string) {
+  if (slug.includes("nurs")) return Nursing3DIcon;
+  if (slug.includes("paramedical") || slug.includes("ot")) return Paramedical3DIcon;
+  if (slug.includes("student")) return Student3DIcon;
+  if (slug.includes("dental")) return Dental3DIcon;
+  if (slug.includes("industrial")) return Industrial3DIcon;
+  return Doctor3DIcon;
 }
 
 export default async function HomePage() {
@@ -143,7 +156,9 @@ export default async function HomePage() {
           name: cat.name,
           slug: cat.slug,
           href: cat.slug === "name-plates" ? "/name-plates" : `/category/${cat.slug}`,
-          image: getProductFallbackImage({ categorySlug: cat.slug, categoryName: cat.name }),
+          image:
+            cat.imageUrl ||
+            getProductFallbackImage({ categorySlug: cat.slug, categoryName: cat.name }),
           subtitle: cat.slug === "name-plates" ? "13 Role Colours" : "Shop Collection",
         }))
       : FALLBACK_CATEGORIES.map((c) => ({
@@ -238,93 +253,96 @@ export default async function HomePage() {
       {/* 1. Auto-Scrolling Hero Banner Carousel */}
       <HeroBannerCarousel slides={heroSlides} />
 
-      {/* 2. Trust & Quality Strip */}
-      <section className="border-b border-brand-border bg-brand-bg py-5 sm:py-6">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-3 px-4 sm:grid-cols-2 sm:gap-4 sm:px-6 lg:grid-cols-4 lg:px-8">
-          <div className="flex items-center gap-3.5 rounded-2xl border border-brand-border bg-white px-4 py-3.5 shadow-sm transition hover:border-brand-primary/30">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-brand-primary">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-heading text-sm font-bold text-brand-text">Clinical-Grade Fabrics</p>
-              <p className="text-xs text-brand-muted">Easy-wash, breathable, colourfast stitching</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5 rounded-2xl border border-brand-border bg-white px-4 py-3.5 shadow-sm transition hover:border-brand-primary/30">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-brand-primary">
-              <Truck className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-heading text-sm font-bold text-brand-text">Pan-India Shipping</p>
-              <p className="text-xs text-brand-muted">Tracked courier across 28 states &amp; 8 UTs</p>
+      {/* 2. Compact Responsive Trust Strip with 3D Icons */}
+      <section className="border-b border-brand-border bg-brand-bg py-4 sm:py-5">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2.5 px-3 sm:gap-4 sm:px-6 lg:grid-cols-4 lg:px-8">
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-brand-border/80 bg-white p-3 text-center shadow-xs transition hover:-translate-y-0.5 hover:border-brand-primary/35 hover:shadow-md sm:flex-row sm:gap-3.5 sm:px-4 sm:py-3.5 sm:text-left">
+            <Shield3DIcon className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
+            <div className="min-w-0">
+              <p className="font-heading text-xs font-bold text-brand-primary sm:text-sm">
+                Clinical-Grade Fabric
+              </p>
+              <p className="text-[11px] text-brand-muted sm:text-xs">Breathable &amp; colourfast</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-brand-border bg-white px-4 py-3.5 shadow-sm transition hover:border-brand-primary/30">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-brand-primary">
-              <Award className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-heading text-sm font-bold text-brand-text">Custom Branding</p>
-              <p className="text-xs text-brand-muted">Hospital logo embroidery &amp; name plates</p>
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-brand-border/80 bg-white p-3 text-center shadow-xs transition hover:-translate-y-0.5 hover:border-brand-primary/35 hover:shadow-md sm:flex-row sm:gap-3.5 sm:px-4 sm:py-3.5 sm:text-left">
+            <Truck3DIcon className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
+            <div className="min-w-0">
+              <p className="font-heading text-xs font-bold text-brand-primary sm:text-sm">
+                Pan-India Delivery
+              </p>
+              <p className="text-[11px] text-brand-muted sm:text-xs">28 States &amp; 8 UTs</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-brand-border bg-white px-4 py-3.5 shadow-sm transition hover:border-brand-primary/30">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-brand-primary">
-              <BadgeCheck className="h-5 w-5" aria-hidden="true" />
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-brand-border/80 bg-white p-3 text-center shadow-xs transition hover:-translate-y-0.5 hover:border-brand-primary/35 hover:shadow-md sm:flex-row sm:gap-3.5 sm:px-4 sm:py-3.5 sm:text-left">
+            <Award3DIcon className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
+            <div className="min-w-0">
+              <p className="font-heading text-xs font-bold text-brand-primary sm:text-sm">
+                Custom Branding
+              </p>
+              <p className="text-[11px] text-brand-muted sm:text-xs">Embroidery &amp; name plates</p>
             </div>
-            <div>
-              <p className="font-heading text-sm font-bold text-brand-text">GST Compliant Billing</p>
-              <p className="text-xs text-brand-muted">Instant downloadable tax invoices</p>
+          </div>
+
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-brand-border/80 bg-white p-3 text-center shadow-xs transition hover:-translate-y-0.5 hover:border-brand-primary/35 hover:shadow-md sm:flex-row sm:gap-3.5 sm:px-4 sm:py-3.5 sm:text-left">
+            <Manufacturer3DIcon className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
+            <div className="min-w-0">
+              <p className="font-heading text-xs font-bold text-brand-primary sm:text-sm">
+                Direct Manufacturer
+              </p>
+              <p className="text-[11px] text-brand-muted sm:text-xs">In-house stitched &amp; checked</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Visual Category Strip (Image-Backed Tiles) */}
-      <section className="border-b border-brand-border bg-white py-8 sm:py-10">
+      {/* 3. Editorial Shop by Category Gallery (Studio / Behance Style) */}
+      <section className="border-b border-brand-border/70 bg-white py-9 sm:py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="font-heading text-xs font-bold uppercase tracking-wider text-brand-secondary">
-                Shop by Category
-              </p>
-              <h2 className="mt-1 font-heading text-xl font-bold text-brand-primary sm:text-2xl">
-                Medical &amp; Institutional Essentials
-              </h2>
-            </div>
+            <h2 className="font-heading text-xl font-bold tracking-tight text-brand-primary sm:text-2xl">
+              Shop by Category
+            </h2>
             <Link
               href="/shop"
-              className="inline-flex min-h-[44px] items-center gap-1 font-heading text-xs font-semibold text-brand-primary hover:text-brand-secondary"
+              className="group inline-flex shrink-0 items-center gap-1 font-heading text-xs font-semibold text-brand-primary transition hover:text-brand-secondary sm:text-sm"
             >
               <span>View All</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+          <div className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
             {categoryTiles.map((cat) => (
               <Link
                 key={cat.slug}
                 href={cat.href}
-                className="group flex flex-col overflow-hidden rounded-xl border border-brand-border bg-brand-bg transition hover:-translate-y-0.5 hover:border-brand-primary/50 hover:shadow-md"
+                className="group flex flex-col rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
               >
-                <div className="aspect-square w-full overflow-hidden bg-brand-mint/40">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#F6F2EE] ring-1 ring-inset ring-brand-border/50 transition duration-300 group-hover:bg-[#EFE9E2] group-hover:shadow-md group-hover:ring-brand-primary/30">
+                  {/* eslint-disable-next-line @next/next/img-element */}
                   <img
                     src={cat.image}
                     alt={cat.name}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    loading="lazy"
+                    className="h-full w-full object-contain object-center p-2 transition duration-500 ease-out group-hover:scale-[1.05] sm:p-2.5"
                   />
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-2.5 right-2.5 flex h-7 w-7 translate-y-1 items-center justify-center rounded-full bg-white text-brand-primary opacity-0 shadow-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
+                  >
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
                 </div>
-                <div className="p-3 text-center">
-                  <p className="font-heading text-xs font-bold text-brand-primary sm:text-sm">
-                    {cat.name}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-brand-muted">{cat.subtitle}</p>
-                </div>
+
+                <p className="mt-2.5 text-center font-heading text-[13px] font-semibold leading-snug text-brand-text transition-colors duration-200 group-hover:text-brand-primary sm:text-sm">
+                  {cat.name}
+                </p>
               </Link>
             ))}
           </div>
@@ -352,7 +370,7 @@ export default async function HomePage() {
         </div>
 
         {featuredProducts.length > 0 ? (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {featuredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -454,26 +472,24 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             {professionCards.slice(0, 6).map((prof) => {
-              const Icon = getProfessionIcon(prof.slug);
+              const Icon3D = getProfession3DIcon(prof.slug);
               return (
                 <Link
                   key={prof.slug}
                   href={`/profession/${prof.slug}`}
-                  className="group flex items-start gap-4 rounded-xl border border-brand-border bg-white p-5 transition hover:-translate-y-0.5 hover:border-brand-primary hover:shadow-md"
+                  className="group flex flex-col items-start gap-3 rounded-2xl border border-brand-border bg-white p-4 transition hover:-translate-y-0.5 hover:border-brand-primary/40 hover:shadow-md sm:flex-row sm:items-start sm:gap-4 sm:p-5"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-mint text-brand-primary transition group-hover:bg-brand-primary group-hover:text-white">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
+                  <Icon3D className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11" />
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-heading text-base font-bold text-brand-primary">
+                    <h3 className="font-heading text-sm font-bold text-brand-primary sm:text-base">
                       {prof.name}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-brand-muted">
-                      {prof.description || "Explore profession-specific uniforms and aprons."}
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-brand-muted">
+                      {prof.description || "Explore profession-specific uniforms."}
                     </p>
-                    <span className="mt-2.5 inline-flex items-center gap-1 font-heading text-xs font-semibold text-brand-secondary">
+                    <span className="mt-2 inline-flex items-center gap-1 font-heading text-xs font-semibold text-brand-secondary">
                       <span>Explore</span>
                       <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
@@ -481,88 +497,6 @@ export default async function HomePage() {
                 </Link>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. How We Serve Healthcare Teams (3-Step Process) */}
-      <section className="bg-white py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <p className="font-heading text-xs font-bold uppercase tracking-wider text-brand-secondary">
-              Simple Ordering Process
-            </p>
-            <h2 className="mt-1 font-heading text-2xl font-bold text-brand-primary sm:text-3xl">
-              Medical Workwear Made Simple
-            </h2>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-brand-border bg-brand-bg p-6">
-              <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-primary text-white">
-                  <Ruler className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="font-mono text-xs font-bold text-brand-muted">STEP 01</span>
-              </div>
-              <h3 className="mt-4 font-heading text-lg font-bold text-brand-primary">
-                Verify Your Size First
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-brand-muted">
-                Check exact chest, length, and garment measurements before ordering. No replacement or return.
-              </p>
-              <Link
-                href="/size-chart"
-                className="mt-4 inline-flex min-h-[44px] items-center gap-1 font-heading text-xs font-semibold text-brand-secondary hover:underline"
-              >
-                <span>Open Size Chart</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="rounded-2xl border border-brand-border bg-brand-bg p-6">
-              <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-primary text-white">
-                  <Sparkles className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="font-mono text-xs font-bold text-brand-muted">STEP 02</span>
-              </div>
-              <h3 className="mt-4 font-heading text-lg font-bold text-brand-primary">
-                Select Variant or Personalise
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-brand-muted">
-                Pick size, colour, or fabric options—or design a custom name plate—and pay securely via Razorpay or eligible COD.
-              </p>
-              <Link
-                href="/shop"
-                className="mt-4 inline-flex min-h-[44px] items-center gap-1 font-heading text-xs font-semibold text-brand-secondary hover:underline"
-              >
-                <span>Browse Apparel</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="rounded-2xl border border-brand-border bg-brand-bg p-6">
-              <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-primary text-white">
-                  <Truck className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="font-mono text-xs font-bold text-brand-muted">STEP 03</span>
-              </div>
-              <h3 className="mt-4 font-heading text-lg font-bold text-brand-primary">
-                Tracked Dispatch &amp; GST Invoice
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-brand-muted">
-                Follow live courier milestones and download your GST invoice directly from Order Tracking or My Account.
-              </p>
-              <Link
-                href="/track-order"
-                className="mt-4 inline-flex min-h-[44px] items-center gap-1 font-heading text-xs font-semibold text-brand-secondary hover:underline"
-              >
-                <span>Track an Order</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
           </div>
         </div>
       </section>

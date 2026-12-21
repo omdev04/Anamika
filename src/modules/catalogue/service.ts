@@ -41,6 +41,7 @@ export interface CreateProductInput {
   codAllowed?: boolean;
   isFeatured?: boolean;
   status?: PublishStatus;
+  initialStock?: number;
   metaTitle?: string | null;
   metaDescription?: string | null;
   categoryIds?: string[];
@@ -255,7 +256,7 @@ export async function queryStorefrontProducts(filters: ProductQueryFilters = {})
       include: {
         images: {
           orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
-          take: 2,
+          take: 6,
         },
         categories: {
           include: {
@@ -268,6 +269,25 @@ export async function queryStorefrontProducts(filters: ProductQueryFilters = {})
           include: {
             profession: {
               select: { id: true, name: true, slug: true },
+            },
+          },
+        },
+        attributeValues: {
+          where: {
+            attributeValue: {
+              archivedAt: null,
+              attribute: { slug: { in: ["colour", "color"] } },
+            },
+          },
+          select: {
+            attributeValue: {
+              select: {
+                id: true,
+                value: true,
+                slug: true,
+                hexCode: true,
+                sortOrder: true,
+              },
             },
           },
         },
@@ -778,15 +798,26 @@ export async function getAdminProductById(id: string) {
 }
 
 export async function createProduct(input: CreateProductInput) {
-  const slug = slugify(input.slug ?? input.name);
-  if (!slug) {
+  const baseSlug = slugify(input.slug ?? input.name);
+  if (!baseSlug) {
     throw new CatalogueValidationError("Product slug cannot be empty");
   }
 
+  let slug = baseSlug;
   const existing = await prisma.product.findUnique({ where: { slug }, select: { id: true } });
   if (existing) {
-    throw new CatalogueConflictError(`Product slug already exists: ${slug}`);
+    if (input.slug?.trim()) {
+      throw new CatalogueConflictError(`Product slug already exists: ${slug}`);
+    }
+    slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
   }
+
+  const autoSkuBase =
+    slug
+      .replace(/[^a-z0-9]+/gi, "")
+      .toUpperCase()
+      .slice(0, 8) || "ITEM";
+  const autoSku = `AG-${autoSkuBase}-${Math.floor(100 + Math.random() * 900)}`;
 
   return prisma.product.create({
     data: {
@@ -806,6 +837,27 @@ export async function createProduct(input: CreateProductInput) {
       status: input.status ?? PublishStatus.DRAFT,
       metaTitle: input.metaTitle ?? null,
       metaDescription: input.metaDescription ?? null,
+      ...(input.initialStock !== undefined
+        ? {
+            variants: {
+              create: {
+                sku: autoSku,
+                title: "Standard",
+                price: input.basePrice,
+                compareAtPrice: input.compareAtPrice ?? null,
+                isActive: true,
+                inventory: {
+                  create: {
+                    quantityOnHand: Math.max(0, Math.floor(input.initialStock)),
+                    reservedQuantity: 0,
+                    lowStockThreshold: 5,
+                    allowBackorder: false,
+                  },
+                },
+              },
+            },
+          }
+        : {}),
       ...(input.categoryIds?.length
         ? {
             categories: {
@@ -854,6 +906,9 @@ export async function createProduct(input: CreateProductInput) {
             },
           }
         : {}),
+    },
+    include: {
+      variants: { select: { id: true } },
     },
   });
 }

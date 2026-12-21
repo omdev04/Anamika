@@ -553,16 +553,36 @@ export function CheckoutClient({
           </h2>
 
           <div className="rounded-2xl border border-brand-primary bg-brand-mint/30 p-4">
-            <div className="flex items-center gap-3">
-              <CreditCard className="h-5 w-5 text-brand-primary" aria-hidden="true" />
-              <div>
-                <p className="font-heading text-sm font-bold text-brand-primary">
-                  Online Payment Only (Razorpay)
-                </p>
-                <p className="text-xs text-brand-muted">
-                  UPI, Debit/Credit Cards, Netbanking &amp; Wallets. Cash on Delivery (COD) is not available.
-                </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <CreditCard className="h-5 w-5 shrink-0 text-brand-primary" aria-hidden="true" />
+                <div>
+                  <p className="font-heading text-sm font-bold text-brand-primary">
+                    Online Payment Only (Razorpay)
+                  </p>
+                  <p className="text-xs text-brand-muted">
+                    UPI, Debit/Credit Cards, Netbanking &amp; Wallets. Cash on Delivery (COD) is not available.
+                  </p>
+                </div>
               </div>
+              <div className="flex shrink-0 items-center rounded-lg border border-brand-border bg-white px-3 py-1.5 shadow-xs">
+                {/* eslint-disable-next-line @next/next/img-element */}
+                <img
+                  src="/images/razorpay-logo.svg"
+                  alt="Secured by Razorpay"
+                  className="h-6 w-auto object-contain"
+                />
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-brand-border/60 pt-2.5">
+              {["UPI", "Visa", "Mastercard", "RuPay", "Netbanking", "Wallets"].map((method) => (
+                <span
+                  key={method}
+                  className="rounded-md border border-brand-border bg-white px-2 py-0.5 font-heading text-[10px] font-semibold text-brand-primary/85"
+                >
+                  {method}
+                </span>
+              ))}
             </div>
           </div>
         </section>

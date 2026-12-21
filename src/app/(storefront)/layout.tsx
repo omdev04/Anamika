@@ -7,9 +7,12 @@ import { getSessionUser } from "@/modules/auth/session";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { GUEST_CART_COOKIE_NAME } from "@/modules/cart/service";
 
-async function safeGetCartCount(): Promise<number> {
+async function safeGetSessionAndCartCount(): Promise<{
+  cartCount: number;
+  isLoggedIn: boolean;
+}> {
   if (!process.env.DATABASE_URL) {
-    return 0;
+    return { cartCount: 0, isLoggedIn: false };
   }
 
   try {
@@ -17,9 +20,10 @@ async function safeGetCartCount(): Promise<number> {
     const guestToken = cookieStore.get(GUEST_CART_COOKIE_NAME)?.value;
     const sessionUser = await getSessionUser().catch(() => null);
     const customerId = sessionUser?.type === "CUSTOMER" ? sessionUser.id : undefined;
+    const isLoggedIn = Boolean(customerId);
 
     if (!customerId && !guestToken) {
-      return 0;
+      return { cartCount: 0, isLoggedIn };
     }
 
     const cart = customerId
@@ -34,12 +38,15 @@ async function safeGetCartCount(): Promise<number> {
         });
 
     if (!cart) {
-      return 0;
+      return { cartCount: 0, isLoggedIn };
     }
 
-    return cart.items.reduce((sum, item) => sum + item.quantity, 0);
+    return {
+      cartCount: cart.items.reduce((sum, item) => sum + item.quantity, 0),
+      isLoggedIn,
+    };
   } catch {
-    return 0;
+    return { cartCount: 0, isLoggedIn: false };
   }
 }
 
@@ -48,16 +55,16 @@ export default async function StorefrontLayout({
 }: {
   children: ReactNode;
 }) {
-  const [{ branding }, cartCount] = await Promise.all([
+  const [{ branding }, { cartCount, isLoggedIn }] = await Promise.all([
     getPublishedThemeAndBranding(),
-    safeGetCartCount(),
+    safeGetSessionAndCartCount(),
   ]);
 
   const whatsappDigits = branding.whatsappNumber.replace(/\D/g, "") || "919834448250";
 
   return (
     <div className="flex min-h-screen flex-col bg-brand-bg text-brand-text">
-      <Header branding={branding} cartCount={cartCount} />
+      <Header branding={branding} cartCount={cartCount} isLoggedIn={isLoggedIn} />
       <main className="flex-1">{children}</main>
       <Footer branding={branding} />
       <a

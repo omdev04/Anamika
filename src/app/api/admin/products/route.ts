@@ -34,6 +34,7 @@ const createProductSchema = z.object({
   codAllowed: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   status: z.nativeEnum(PublishStatus).optional(),
+  initialStock: z.coerce.number().int().min(0).optional(),
   metaTitle: z.string().trim().max(255).nullable().optional(),
   metaDescription: z.string().trim().max(500).nullable().optional(),
   categoryIds: z.array(z.string().min(1)).optional(),

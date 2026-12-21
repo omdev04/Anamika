@@ -1,6 +1,14 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
 import { getProductFallbackImage } from "@/modules/catalogue/fallback-image";
+import { ProductCardImageSlider } from "./ProductCardImageSlider";
+
+export interface ProductCardColourSwatch {
+  id: string;
+  value: string;
+  slug: string;
+  hexCode?: string | null;
+  sortOrder?: number;
+}
 
 export interface ProductCardItem {
   id: string;
@@ -20,6 +28,9 @@ export interface ProductCardItem {
       slug: string;
     };
   }>;
+  attributeValues?: Array<{
+    attributeValue: ProductCardColourSwatch;
+  }>;
   variants?: Array<{
     id: string;
     price: number | string | { toString(): string };
@@ -29,6 +40,49 @@ export interface ProductCardItem {
       allowBackorder: boolean;
     } | null;
   }>;
+}
+
+const FALLBACK_COLOUR_HEX: Record<string, string> = {
+  white: "#FFFFFF",
+  black: "#111827",
+  navy: "#0F294A",
+  "navy blue": "#0F294A",
+  "royal blue": "#1D4ED8",
+  "sky blue": "#7DD3FC",
+  "ceal blue": "#3B82A6",
+  blue: "#2563EB",
+  teal: "#0F766E",
+  "bottle green": "#14532D",
+  "surgical green": "#166534",
+  green: "#15803D",
+  maroon: "#6B122D",
+  burgundy: "#5E1031",
+  wine: "#5B1B33",
+  purple: "#581C87",
+  lavender: "#A78BFA",
+  pink: "#EC4899",
+  "baby pink": "#F9A8D4",
+  peach: "#FDBA74",
+  yellow: "#EAB308",
+  orange: "#EA580C",
+  red: "#B91C1C",
+  grey: "#6B7280",
+  gray: "#6B7280",
+  charcoal: "#374151",
+  camel: "#C19A6B",
+  beige: "#D6C6B0",
+  brown: "#78350F",
+  gold: "#C9A227",
+  "brass coated": "#C9A227",
+};
+
+function resolveSwatchHex(swatch: ProductCardColourSwatch): string {
+  if (swatch.hexCode && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(swatch.hexCode.trim())) {
+    return swatch.hexCode.trim();
+  }
+  const key = swatch.value.trim().toLowerCase();
+  const slugKey = swatch.slug.trim().toLowerCase().replace(/-/g, " ");
+  return FALLBACK_COLOUR_HEX[key] || FALLBACK_COLOUR_HEX[slugKey] || "#64748B";
 }
 
 function toNumber(value: number | string | { toString(): string } | null | undefined): number {
@@ -63,6 +117,14 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
       productName: product.name,
     });
 
+  const sliderImages =
+    product.images && product.images.length > 0
+      ? product.images.map((img) => ({
+          url: img.url,
+          alt: img.altText || product.name,
+        }))
+      : [{ url: displayImageUrl, alt: product.name }];
+
   const hasVariants = (product.variants?.length ?? 0) > 0;
   const isInStock = !hasVariants
     ? true
@@ -73,77 +135,109 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
             v.inventory!.quantityOnHand - v.inventory!.reservedQuantity > 0)
       );
 
+  const badgeLabel = hasDiscount
+    ? `${discountPct}% OFF`
+    : product.isCustomisable
+      ? "Custom"
+      : null;
+
+  // Deduplicate & sort colour swatches
+  const seenColours = new Set<string>();
+  const colours: Array<{ id: string; label: string; hex: string }> = [];
+  const rawColours = [...(product.attributeValues ?? [])].sort(
+    (a, b) => (a.attributeValue.sortOrder ?? 0) - (b.attributeValue.sortOrder ?? 0)
+  );
+  for (const entry of rawColours) {
+    const av = entry.attributeValue;
+    if (!av || seenColours.has(av.slug)) continue;
+    seenColours.add(av.slug);
+    colours.push({
+      id: av.id,
+      label: av.value,
+      hex: resolveSwatchHex(av),
+    });
+  }
+
+  const MAX_SWATCHES = 5;
+  const visibleColours = colours.slice(0, MAX_SWATCHES);
+  const extraColourCount = Math.max(0, colours.length - MAX_SWATCHES);
+
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-brand-border bg-white transition hover:-translate-y-0.5 hover:border-brand-primary/40 hover:shadow-md">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-brand-border/80 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-brand-primary/35 hover:shadow-md sm:rounded-2xl">
       <Link
         href={`/product/${product.slug}`}
-        className="relative aspect-[4/5] w-full overflow-hidden bg-brand-mint/40"
+        className="relative aspect-[4/5] w-full overflow-hidden bg-brand-mint/30"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={displayImageUrl}
-          alt={primaryImage?.altText || product.name}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-        />
+        <ProductCardImageSlider images={sliderImages} productName={product.name} />
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {hasDiscount && (
-            <span className="rounded-full bg-brand-accent px-2.5 py-1 font-heading text-[11px] font-semibold text-white">
-              {discountPct}% OFF
-            </span>
-          )}
-          {product.isCustomisable && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-primary px-2.5 py-1 font-heading text-[11px] font-semibold text-white">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Customisable
-            </span>
-          )}
-        </div>
+        {badgeLabel && (
+          <span
+            className={`absolute left-2 top-2 rounded-full px-2 py-0.5 font-heading text-[10px] font-semibold shadow-sm sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px] ${
+              hasDiscount
+                ? "bg-brand-accent text-white"
+                : "bg-white/95 text-brand-primary backdrop-blur-sm"
+            }`}
+          >
+            {badgeLabel}
+          </span>
+        )}
+
+        {!isInStock && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/80 px-2 py-0.5 font-heading text-[10px] font-medium text-white backdrop-blur-sm sm:bottom-3 sm:left-3">
+            Out of Stock
+          </span>
+        )}
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
         {categoryName && (
-          <span className="font-heading text-[11px] font-semibold uppercase tracking-wider text-brand-secondary">
+          <span className="hidden truncate font-heading text-[10px] font-semibold uppercase tracking-wider text-brand-secondary sm:block">
             {categoryName}
           </span>
         )}
-        <h3 className="mt-1 line-clamp-2 font-heading text-base font-semibold text-brand-primary">
-          <Link href={`/product/${product.slug}`} className="hover:underline">
+
+        <h3 className="line-clamp-2 font-heading text-[13px] font-medium leading-snug text-brand-text sm:mt-1 sm:text-sm sm:font-semibold">
+          <Link
+            href={`/product/${product.slug}`}
+            className="transition hover:text-brand-primary"
+          >
             {product.name}
           </Link>
         </h3>
-        {product.shortDescription && (
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-brand-muted">
-            {product.shortDescription}
-          </p>
-        )}
 
-        <div className="mt-auto flex items-baseline justify-between gap-2 pt-4">
-          <div className="flex items-baseline gap-2">
-            <span className="font-mono text-base font-semibold text-brand-primary">
-              {formatInr(basePrice)}
-            </span>
-            {hasDiscount && (
-              <span className="font-mono text-xs text-brand-muted line-through">
-                {formatInr(compareAtPrice)}
+        {visibleColours.length > 0 && (
+          <div
+            className="mt-2 flex items-center gap-1.5"
+            aria-label={`Available colours: ${colours.map((c) => c.label).join(", ")}`}
+          >
+            {visibleColours.map((colour, idx) => (
+              <span
+                key={colour.id}
+                title={colour.label}
+                className={`inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/15 sm:h-4 sm:w-4 ${
+                  idx === 0 ? "ring-1 ring-brand-primary ring-offset-[1.5px]" : ""
+                }`}
+                style={{ backgroundColor: colour.hex }}
+              />
+            ))}
+            {extraColourCount > 0 && (
+              <span className="pl-0.5 font-mono text-[10px] font-semibold text-brand-muted">
+                +{extraColourCount}
               </span>
             )}
           </div>
-          <span
-            className={`font-heading text-[11px] font-semibold ${
-              isInStock ? "text-brand-secondary" : "text-slate-600"
-            }`}
-          >
-            {isInStock ? "In Stock" : "Out of Stock"}
-          </span>
-        </div>
+        )}
 
-        <Link
-          href={`/product/${product.slug}`}
-          className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-full bg-brand-primary-button px-4 font-heading text-xs font-semibold text-brand-button-text transition hover:opacity-90"
-        >
-          View Options
-        </Link>
+        <div className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-2">
+          <span className="font-mono text-sm font-semibold text-brand-primary sm:text-base">
+            {formatInr(basePrice)}
+          </span>
+          {hasDiscount && (
+            <span className="font-mono text-[11px] text-brand-muted line-through sm:text-xs">
+              {formatInr(compareAtPrice)}
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );

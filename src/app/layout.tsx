@@ -45,8 +45,12 @@ export default async function RootLayout({
       lang="en"
       style={themeStyle}
       className={`${inter.variable} ${splineSansMono.variable}`}
+      suppressHydrationWarning
     >
-      <body className="min-h-screen bg-brand-bg font-sans text-brand-text antialiased">
+      <body
+        className="min-h-screen bg-brand-bg font-sans text-brand-text antialiased"
+        suppressHydrationWarning
+      >
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>

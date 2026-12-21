@@ -188,7 +188,7 @@ export function CartClient({ initialSummary }: CartClientProps) {
                   </div>
 
                   <p className="text-xs text-brand-muted">
-                    {item.variantTitle} · <span className="font-mono">SKU: {item.sku}</span>
+                    {item.variantTitle}
                   </p>
 
                   {item.customisation?.kind === "NAME_PLATE" && (

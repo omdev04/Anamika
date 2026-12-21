@@ -53,10 +53,14 @@ const safeAssetUrlSchema = z
   .refine(
     (val) =>
       val === "" ||
-      val.startsWith("/uploads/") ||
-      val.startsWith("https://") ||
-      val.startsWith("http://"),
-    { message: "Asset URL must be an uploaded asset path or HTTP(S) URL" }
+      (!val.includes("..") &&
+        (val.startsWith("/uploads/") ||
+          val.startsWith("/images/") ||
+          val === "/favicon.png" ||
+          val === "/favicon.ico" ||
+          val.startsWith("https://") ||
+          val.startsWith("http://"))),
+    { message: "Asset URL must be a valid local asset path (/uploads/ or /images/) or HTTP(S) URL" }
   )
   .nullable()
   .optional();

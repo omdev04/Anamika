@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 38" role="img" aria-label="Razorpay">
+  <title>Razorpay</title>
+  <!-- Razorpay-style blue lightning emblem -->
+  <path d="M18.6 5.5 11.4 31.8H3.8l5.1-18.8L18.6 5.5Z" fill="#072654"/>
+  <path d="M26.2 2 18.2 31.8h-5.6l6.7-24.9L26.2 2Z" fill="#3395FF"/>
+  <!-- Clean wordmark -->
+  <text x="34" y="26.5" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="800" font-style="italic" letter-spacing="-0.6" fill="#072654">Razorpay</text>
+</svg>

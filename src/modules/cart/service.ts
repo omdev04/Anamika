@@ -323,6 +323,8 @@ export interface AddToCartInput {
   quantity?: number;
   customText?: string;
   namePlate?: NamePlateInput;
+  /** When true, skips full price/tax/coupon recalculation and returns lightweight itemCount. */
+  fast?: boolean;
 }
 
 async function resolveNamePlateVariant(config: NamePlateConfig) {
@@ -372,11 +374,6 @@ export async function addToCart(cartId: string, input: AddToCartInput) {
     throw new CartValidationError("Quantity must be an integer between 1 and 100");
   }
 
-  const cart = await prisma.cart.findUnique({ where: { id: cartId } });
-  if (!cart) {
-    throw new CartNotFoundError();
-  }
-
   let targetVariantId = input.variantId?.trim();
   let customisationJson: string | null = null;
   let isNamePlate = false;
@@ -412,15 +409,28 @@ export async function addToCart(cartId: string, input: AddToCartInput) {
     throw new CartValidationError("variantId is required");
   }
 
-  const variant = await prisma.productVariant.findUnique({
-    where: { id: targetVariantId },
-    include: {
-      product: {
-        select: { id: true, status: true, archivedAt: true, isCustomisable: true },
+  // Run cart verification, variant lookup, and existing cart items fetch in parallel
+  // to cut remote database latency dramatically.
+  const [cartCheck, variant, existingItems] = await Promise.all([
+    prisma.cart.findUnique({ where: { id: cartId }, select: { id: true } }),
+    prisma.productVariant.findUnique({
+      where: { id: targetVariantId },
+      include: {
+        product: {
+          select: { id: true, status: true, archivedAt: true, isCustomisable: true },
+        },
+        inventory: true,
       },
-      inventory: true,
-    },
-  });
+    }),
+    prisma.cartItem.findMany({
+      where: { cartId },
+      select: { id: true, variantId: true, quantity: true, customisationJson: true },
+    }),
+  ]);
+
+  if (!cartCheck) {
+    throw new CartNotFoundError();
+  }
 
   if (
     !variant ||
@@ -432,15 +442,13 @@ export async function addToCart(cartId: string, input: AddToCartInput) {
     throw new CartValidationError("Selected product variant is not available");
   }
 
-  const existingItems = await prisma.cartItem.findMany({
-    where: { cartId, variantId: targetVariantId },
-  });
+  const sameVariantItems = existingItems.filter((item) => item.variantId === targetVariantId);
 
-  const matchingItem = existingItems.find(
+  const matchingItem = sameVariantItems.find(
     (item) => (item.customisationJson ?? null) === (customisationJson ?? null)
   );
 
-  const totalVariantQtyInCart = existingItems.reduce((acc, item) => acc + item.quantity, 0);
+  const totalVariantQtyInCart = sameVariantItems.reduce((acc, item) => acc + item.quantity, 0);
   const desiredTotalQty = totalVariantQtyInCart + quantity;
 
   if (!isNamePlate && variant.inventory && !variant.inventory.allowBackorder) {
@@ -468,6 +476,16 @@ export async function addToCart(cartId: string, input: AddToCartInput) {
         customisationJson,
       },
     });
+  }
+
+  if (input.fast) {
+    const itemCount =
+      existingItems.reduce((acc, item) => acc + item.quantity, 0) + quantity;
+    return {
+      cartId,
+      itemCount,
+      fast: true as const,
+    };
   }
 
   return recalculateCart(cartId);

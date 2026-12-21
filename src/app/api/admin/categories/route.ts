@@ -24,6 +24,7 @@ const patchCategorySchema = z.object({
   kind: z.enum(["CATEGORY", "PROFESSION"]).optional().default("CATEGORY"),
   name: z.string().trim().min(1).max(120).optional(),
   description: z.string().trim().max(1000).nullable().optional(),
+  imageUrl: z.string().trim().max(500).nullable().optional(),
   sortOrder: z.coerce.number().int().optional(),
   status: z.nativeEnum(PublishStatus).optional(),
 });
@@ -162,6 +163,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
         data: {
           ...(data.name !== undefined ? { name: data.name } : {}),
           ...(data.description !== undefined ? { description: data.description } : {}),
+          ...(data.imageUrl !== undefined ? { imageUrl: data.imageUrl } : {}),
           ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
           ...(data.status !== undefined ? { status: data.status } : {}),
         },
@@ -175,6 +177,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
       data: {
         ...(data.name !== undefined ? { name: data.name } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.imageUrl !== undefined ? { imageUrl: data.imageUrl } : {}),
         ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
       },

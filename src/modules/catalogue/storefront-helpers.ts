@@ -12,6 +12,7 @@ export interface StorefrontTaxonomyItem {
   name: string;
   slug: string;
   description: string | null;
+  imageUrl?: string | null;
 }
 
 export interface StorefrontAttributeFilters {
@@ -35,7 +36,7 @@ export async function safeQueryStorefrontProducts(filters: ProductQueryFilters =
     };
   }
   return cachedQuery(
-    ["storefront-products", JSON.stringify(filters)],
+    ["storefront-products-v3", JSON.stringify(filters)],
     async () => {
       try {
         return await queryStorefrontProducts(filters);
@@ -69,19 +70,19 @@ export async function safeGetStorefrontTaxonomies(): Promise<{
     };
   }
   return cachedQuery(
-    ["storefront-taxonomies"],
+    ["storefront-taxonomies-v2"],
     async () => {
       try {
         const [categories, professions, attrValues] = await Promise.all([
           prisma.category.findMany({
             where: { status: PublishStatus.PUBLISHED, archivedAt: null },
             orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-            select: { id: true, name: true, slug: true, description: true },
+            select: { id: true, name: true, slug: true, description: true, imageUrl: true },
           }),
           prisma.profession.findMany({
             where: { status: PublishStatus.PUBLISHED },
             orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-            select: { id: true, name: true, slug: true, description: true },
+            select: { id: true, name: true, slug: true, description: true, imageUrl: true },
           }),
           prisma.attributeValue.findMany({
             where: { archivedAt: null },

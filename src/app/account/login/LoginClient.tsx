@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 
-export function LoginClient({ nextUrl = "/account" }: { nextUrl?: string }) {
+export function LoginClient({ nextUrl }: { nextUrl?: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const resolvedNext = nextUrl || searchParams.get("next") || "/account";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,6 +20,21 @@ export function LoginClient({ nextUrl = "/account" }: { nextUrl?: string }) {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.user?.type === "CUSTOMER") {
+          router.replace("/account");
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
@@ -40,7 +58,9 @@ export function LoginClient({ nextUrl = "/account" }: { nextUrl?: string }) {
       }
 
       const safeNext =
-        nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : "/account";
+        resolvedNext.startsWith("/") && !resolvedNext.startsWith("//")
+          ? resolvedNext
+          : "/account";
       router.push(safeNext);
       router.refresh();
     } catch {

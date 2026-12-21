@@ -4,7 +4,9 @@ import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { safeGetProductDetailBySlug } from "@/modules/catalogue/storefront-helpers";
 import { getProductFallbackImage } from "@/modules/catalogue/fallback-image";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { ProductImageGallery } from "@/components/storefront/ProductImageGallery";
 import { ProductReviewsSection } from "@/components/storefront/ProductReviewsSection";
+import { ChevronDown } from "lucide-react";
 import {
   VariantSelector,
   type ProductVariantOption,
@@ -155,8 +157,29 @@ export default async function ProductDetailPage({
         }
       : null;
 
+  const fallbackImageUrl = getProductFallbackImage({
+    categorySlug: primaryCategory?.slug,
+    categoryName: primaryCategory?.name,
+    productName: product.name,
+  });
+
+  const galleryImages =
+    product.images.length > 0
+      ? product.images.map((img) => ({
+          id: img.id,
+          url: img.url,
+          alt: img.altText || product.name,
+        }))
+      : [
+          {
+            id: `${product.id}-fallback`,
+            url: fallbackImageUrl,
+            alt: product.name,
+          },
+        ];
+
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 md:pb-14 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 pb-20 pt-4 sm:px-6 sm:pt-6 md:pb-14 lg:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -164,84 +187,55 @@ export default async function ProductDetailPage({
         }}
       />
 
-      <nav aria-label="Breadcrumb" className="text-xs text-brand-muted">
-        <Link href="/" className="hover:underline">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 overflow-hidden text-xs text-brand-muted">
+        <Link href="/" className="shrink-0 hover:text-brand-primary hover:underline">
           Home
-        </Link>{" "}
-        /{" "}
-        <Link href="/shop" className="hover:underline">
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/shop" className="shrink-0 hover:text-brand-primary hover:underline">
           Shop
         </Link>
         {primaryCategory && (
           <>
-            {" "}
-            /{" "}
-            <Link href={`/category/${primaryCategory.slug}`} className="hover:underline">
+            <span aria-hidden="true">/</span>
+            <Link
+              href={`/category/${primaryCategory.slug}`}
+              className="hidden shrink-0 hover:text-brand-primary hover:underline sm:inline"
+            >
               {primaryCategory.name}
             </Link>
           </>
-        )}{" "}
-        / <span className="font-semibold text-brand-primary">{product.name}</span>
+        )}
+        <span aria-hidden="true" className="hidden sm:inline">/</span>
+        <span className="truncate font-semibold text-brand-primary">{product.name}</span>
       </nav>
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Image Gallery */}
-        <div className="lg:col-span-6">
-          <div className="aspect-[4/5] overflow-hidden rounded-3xl border border-brand-border bg-brand-mint/35">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={
-                primaryImage?.url ||
-                getProductFallbackImage({
-                  categorySlug: primaryCategory?.slug,
-                  categoryName: primaryCategory?.name,
-                  productName: product.name,
-                })
-              }
-              alt={primaryImage?.altText || product.name}
-              className="h-full w-full object-cover"
-            />
-          </div>
-
-          {product.images.length > 1 && (
-            <div className="mt-3 grid grid-cols-4 gap-3">
-              {product.images.slice(0, 4).map((img) => (
-                <div
-                  key={img.id}
-                  className="aspect-square overflow-hidden rounded-xl border border-brand-border bg-white"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={img.url}
-                    alt={img.altText || product.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+      <div className="mt-4 grid grid-cols-1 gap-6 sm:mt-6 lg:grid-cols-12 lg:items-start lg:gap-10">
+        {/* Interactive Image Gallery */}
+        <div className="min-w-0 lg:col-span-6">
+          <ProductImageGallery images={galleryImages} productName={product.name} />
         </div>
 
-        {/* Product Info & Variant Selector */}
-        <div className="lg:col-span-6">
+        {/* Sticky Product Info & Variant Selector */}
+        <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
           {primaryCategory && (
             <Link
               href={`/category/${primaryCategory.slug}`}
-              className="inline-block rounded-full bg-brand-mint px-3.5 py-1 font-heading text-xs font-semibold uppercase tracking-wider text-brand-secondary"
+              className="inline-block font-heading text-[11px] font-bold uppercase tracking-wider text-brand-secondary hover:underline"
             >
               {primaryCategory.name}
             </Link>
           )}
-          <h1 className="mt-3 font-heading text-2xl font-bold text-brand-primary sm:text-3xl">
+          <h1 className="mt-1 font-heading text-xl font-bold leading-snug text-brand-primary sm:text-2xl lg:text-3xl">
             {product.name}
           </h1>
           {product.shortDescription && (
-            <p className="mt-2 text-sm leading-relaxed text-brand-muted sm:text-base">
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-brand-muted">
               {product.shortDescription}
             </p>
           )}
 
-          <div className="mt-6">
+          <div className="mt-4 sm:mt-5">
             <VariantSelector
               productName={product.name}
               productSlug={product.slug}
@@ -257,46 +251,58 @@ export default async function ProductDetailPage({
             />
           </div>
 
-          {/* Product Details */}
-          <div className="mt-8 space-y-4 border-t border-brand-border pt-6">
+          {/* Collapsible Product Details Accordions */}
+          <div className="mt-6 divide-y divide-brand-border/80 border-y border-brand-border/80">
             {product.description && (
-              <div>
-                <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-brand-primary">
-                  Description
-                </h2>
-                <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-brand-muted">
+              <details open className="group py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between font-heading text-xs font-bold uppercase tracking-wider text-brand-primary">
+                  <span>Description</span>
+                  <ChevronDown
+                    className="h-4 w-4 text-brand-muted transition-transform duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-brand-muted">
                   {product.description}
                 </p>
-              </div>
+              </details>
             )}
 
             {product.fabricDetails && (
-              <div>
-                <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-brand-primary">
-                  Fabric &amp; Construction
-                </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+              <details className="group py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between font-heading text-xs font-bold uppercase tracking-wider text-brand-primary">
+                  <span>Fabric &amp; Construction</span>
+                  <ChevronDown
+                    className="h-4 w-4 text-brand-muted transition-transform duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-brand-muted">
                   {product.fabricDetails}
                 </p>
-              </div>
+              </details>
             )}
 
             {product.careInstructions && (
-              <div>
-                <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-brand-primary">
-                  Wash &amp; Care Instructions
-                </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+              <details className="group py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between font-heading text-xs font-bold uppercase tracking-wider text-brand-primary">
+                  <span>Wash &amp; Care</span>
+                  <ChevronDown
+                    className="h-4 w-4 text-brand-muted transition-transform duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-brand-muted">
                   {product.careInstructions}
                 </p>
-              </div>
+              </details>
             )}
+          </div>
 
-            <div className="flex flex-wrap gap-4 text-xs text-brand-muted">
-              {product.hsnCode && <span className="font-mono">HSN: {product.hsnCode}</span>}
-              <span className="font-mono">GST: {Number(product.gstRate)}%</span>
-              <span>COD: {product.codAllowed ? "Available" : "Prepaid Only"}</span>
-            </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-brand-muted">
+            {product.hsnCode && <span className="font-mono">HSN: {product.hsnCode}</span>}
+            <span className="font-mono">GST: {Number(product.gstRate)}%</span>
+            <span>{product.codAllowed ? "COD Available" : "Prepaid Only"}</span>
           </div>
         </div>
       </div>
@@ -322,7 +328,7 @@ export default async function ProductDetailPage({
           <h2 className="font-heading text-xl font-bold text-brand-primary sm:text-2xl">
             Related Apparel
           </h2>
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {product.relatedProducts.map((rel) => (
               <ProductCard key={rel.id} product={rel} />
             ))}

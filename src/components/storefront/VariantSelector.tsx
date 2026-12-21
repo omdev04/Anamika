@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { notifyCartUpdated } from "@/lib/cart-events";
+import { notifyCartDelta, notifyCartUpdated } from "@/lib/cart-events";
 import { AlertTriangle, Check, MessageCircle, Plus, Ruler, ShoppingBag, Sparkles } from "lucide-react";
 import { formatInr } from "./ProductCard";
 import { SizeChartModal } from "./SizeChartModal";
@@ -179,12 +179,19 @@ export function VariantSelector({
   const handleAddAction = async (redirectToCheckout = false) => {
     setCartError(null);
     if (!selectedVariant) {
-      setAddedNotice(true);
-      window.setTimeout(() => setAddedNotice(false), 3000);
+      setCartError("Please select an available option before adding to cart.");
       return;
     }
 
-    setAddingToCart(true);
+    // Instant 0ms optimistic navbar badge & confirmation feedback
+    notifyCartDelta(1);
+    if (!redirectToCheckout) {
+      setAddedNotice(true);
+      window.setTimeout(() => setAddedNotice(false), 3500);
+    } else {
+      setAddingToCart(true);
+    }
+
     try {
       const res = await fetch("/api/cart", {
         method: "POST",
@@ -193,22 +200,25 @@ export function VariantSelector({
           variantId: selectedVariant.id,
           quantity: 1,
           customText: customText.trim() || undefined,
+          fast: true,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setCartError(data.error || "Unable to add item to cart.");
+        // Roll back optimistic badge increment on server rejection
+        notifyCartDelta(-1);
+        setAddedNotice(false);
+        setCartError(data.error || "Unable to add item to cart. Please try again.");
         return;
       }
+      // Sync authoritative server count into navbar + localStorage
       notifyCartUpdated(data);
-      router.refresh();
       if (redirectToCheckout) {
         router.push("/checkout");
-        return;
       }
-      setAddedNotice(true);
-      window.setTimeout(() => setAddedNotice(false), 3000);
     } catch {
+      notifyCartDelta(-1);
+      setAddedNotice(false);
       setCartError("Network error while adding to cart.");
     } finally {
       setAddingToCart(false);
@@ -216,7 +226,7 @@ export function VariantSelector({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-baseline gap-3">
         <span className="font-mono text-2xl font-bold text-brand-primary sm:text-3xl">
           {formatInr(displayPrice)}
@@ -234,10 +244,6 @@ export function VariantSelector({
           {inStock ? "In Stock" : "Out of Stock"}
         </span>
       </div>
-
-      {selectedVariant && (
-        <p className="font-mono text-xs text-brand-muted">SKU: {selectedVariant.sku}</p>
-      )}
 
       {attributeGroups.map((group) => (
         <div key={group.id}>
@@ -452,43 +458,63 @@ export function VariantSelector({
         </p>
       )}
 
-      <div className="hidden gap-3 md:flex">
-        <button
-          type="button"
-          disabled={!inStock || addingToCart}
-          onClick={() => handleAddAction(false)}
-          className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+      {addedNotice && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800"
         >
-          {addedNotice ? (
-            <>
-              <Check className="h-4 w-4" aria-hidden="true" />
-              <span>Added to Cart</span>
-            </>
-          ) : (
-            <>
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              <span>{inStock ? (addingToCart ? "Adding..." : "Add to Cart") : "Out of Stock"}</span>
-            </>
-          )}
-        </button>
+          <span className="inline-flex items-center gap-1.5">
+            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Added to your cart!
+          </span>
+          <Link
+            href="/cart"
+            className="shrink-0 font-heading underline underline-offset-2 hover:text-emerald-950"
+          >
+            View Cart →
+          </Link>
+        </div>
+      )}
 
-        <button
-          type="button"
-          disabled={!inStock || addingToCart}
-          onClick={() => handleAddAction(true)}
-          className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-brand-primary px-5 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Buy Now
-        </button>
+      <div className="hidden flex-col gap-2.5 md:flex">
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            disabled={!inStock || addingToCart}
+            onClick={() => handleAddAction(false)}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand-primary-button px-4 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {addedNotice ? (
+              <>
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Added</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{inStock ? (addingToCart ? "Adding..." : "Add to Cart") : "Out of Stock"}</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={!inStock || addingToCart}
+            onClick={() => handleAddAction(true)}
+            className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-full border border-brand-primary bg-white px-4 font-heading text-sm font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Buy Now
+          </button>
+        </div>
 
         <a
           href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand-border px-4 font-heading text-sm font-semibold text-brand-primary transition hover:border-brand-primary"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-brand-border bg-white px-4 font-heading text-xs font-semibold text-brand-primary transition hover:border-brand-primary hover:bg-brand-mint/30"
         >
-          <MessageCircle className="h-4 w-4" aria-hidden="true" />
-          <span>WhatsApp</span>
+          <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+          <span>Enquire on WhatsApp</span>
         </a>
       </div>
 
