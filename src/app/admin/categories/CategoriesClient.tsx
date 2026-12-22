@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Archive, ImageIcon, Loader2, Pencil, Plus, Upload, X } from "lucide-react";
 import { AdminModal } from "@/components/admin/AdminModal";
 import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
+import { prepareImageForUpload } from "@/lib/client-image-upload";
 
 export interface CategoryRow {
   id: string;
@@ -60,7 +61,10 @@ export function CategoriesClient({
   async function handleImageUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    if (
+      !file.type.startsWith("image/") &&
+      !/\.(png|jpe?g|webp|avif|bmp|gif|heic|heif)$/i.test(file.name)
+    ) {
       setMessage({ type: "err", text: "Please select a valid image (PNG, JPG, WebP)." });
       return;
     }
@@ -68,9 +72,10 @@ export function CategoriesClient({
     setUploadingImage(true);
     setMessage(null);
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const fd = new FormData();
       fd.append("kind", "product");
-      fd.append("file", file);
+      fd.append("file", preparedFile);
       const res = await fetch("/api/admin/branding/upload", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.url) {

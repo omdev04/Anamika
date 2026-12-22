@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Archive, ChevronDown, Loader2, Pencil, Plus, Upload, X } from "lucide-react";
 import { AdminModal } from "@/components/admin/AdminModal";
 import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
+import { prepareImageForUpload } from "@/lib/client-image-upload";
 
 export interface TaxonomyOption {
   id: string;
@@ -117,7 +118,11 @@ export function ProductsClient({
   }
 
   async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/"));
+    const files = Array.from(e.target.files ?? []).filter(
+      (f) =>
+        f.type.startsWith("image/") ||
+        /\.(png|jpe?g|webp|avif|bmp|gif|heic|heif)$/i.test(f.name)
+    );
     if (files.length === 0) return;
 
     setUploadingPhotos(true);
@@ -125,9 +130,10 @@ export function ProductsClient({
     try {
       const nextUrls: string[] = [];
       for (const file of files) {
+        const preparedFile = await prepareImageForUpload(file);
         const fd = new FormData();
         fd.append("kind", "product");
-        fd.append("file", file);
+        fd.append("file", preparedFile);
         const res = await fetch("/api/admin/branding/upload", { method: "POST", body: fd });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.url) {

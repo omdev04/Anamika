@@ -35,9 +35,9 @@ describe("Theme Token Layer", () => {
 
     expect(cssVars["--color-primary"]).toBe("#7A1741");
     expect(cssVars["--color-secondary"]).toBe("#9B2B57");
-    expect(cssVars["--color-surface-mint"]).toBe("#F4ECE6");
-    expect(cssVars["--color-bg"]).toBe("#FCF8F5");
-    expect(cssVars["--color-text"]).toBe("#24141B");
+    expect(cssVars["--color-surface-mint"]).toBe("#F1F5F9");
+    expect(cssVars["--color-bg"]).toBe("#F8FAFC");
+    expect(cssVars["--color-text"]).toBe("#1E1B24");
     expect(cssVars["--color-accent"]).toBe("#B87324");
 
     expect(cssVars["--color-primary-button"]).toBe(DEFAULT_THEME_TOKENS.primaryButton);

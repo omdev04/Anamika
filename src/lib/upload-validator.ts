@@ -615,20 +615,42 @@ export function validateAndSanitizeUpload(input: ValidateUploadInput): ValidateU
   }
 
   const meta = FORMAT_METADATA[detected];
+  const isSafeRaster =
+    detected === "png" || detected === "webp" || detected === "jpeg";
+  const SAFE_RASTER_EXTS = new Set(["png", "jpg", "jpeg", "webp"]);
+  const SAFE_RASTER_MIMES = new Set([
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/pjpeg",
+    "image/webp",
+    "image/avif",
+  ]);
+
   const ext = extractExtension(fileName);
-  if (ext !== null && !meta.allowedExts.has(ext)) {
-    return {
-      ok: false,
-      error: `File extension '.${ext}' does not match detected '${detected}' content`,
-    };
+  if (ext !== null) {
+    const extAllowed = isSafeRaster
+      ? SAFE_RASTER_EXTS.has(ext)
+      : meta.allowedExts.has(ext);
+    if (!extAllowed) {
+      return {
+        ok: false,
+        error: `File extension '.${ext}' does not match detected '${detected}' content`,
+      };
+    }
   }
 
   const normalizedMime = normalizeMimeType(mimeType);
-  if (normalizedMime.length > 0 && !meta.allowedMimes.has(normalizedMime)) {
-    return {
-      ok: false,
-      error: `MIME type '${normalizedMime}' does not match detected '${detected}' content`,
-    };
+  if (normalizedMime.length > 0) {
+    const mimeAllowed = isSafeRaster
+      ? SAFE_RASTER_MIMES.has(normalizedMime)
+      : meta.allowedMimes.has(normalizedMime);
+    if (!mimeAllowed) {
+      return {
+        ok: false,
+        error: `MIME type '${normalizedMime}' does not match detected '${detected}' content`,
+      };
+    }
   }
 
   if (detected === "svg") {

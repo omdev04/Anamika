@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { prepareImageForUpload } from "@/lib/client-image-upload";
 
 export interface AdminVariantRow {
   id: string;
@@ -135,9 +136,10 @@ export function ProductDetailClient({
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        const preparedFile = await prepareImageForUpload(file);
         const formData = new FormData();
         formData.append("kind", "product");
-        formData.append("file", file);
+        formData.append("file", preparedFile);
 
         const uploadRes = await fetch("/api/admin/branding/upload", {
           method: "POST",

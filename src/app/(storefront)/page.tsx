@@ -153,18 +153,18 @@ export default async function HomePage() {
   const categoryTiles =
     categories.length > 0
       ? categories.slice(0, 6).map((cat) => ({
-          name: cat.name,
-          slug: cat.slug,
-          href: cat.slug === "name-plates" ? "/name-plates" : `/category/${cat.slug}`,
-          image:
-            cat.imageUrl ||
-            getProductFallbackImage({ categorySlug: cat.slug, categoryName: cat.name }),
-          subtitle: cat.slug === "name-plates" ? "13 Role Colours" : "Shop Collection",
-        }))
+        name: cat.name,
+        slug: cat.slug,
+        href: cat.slug === "name-plates" ? "/name-plates" : `/category/${cat.slug}`,
+        image:
+          cat.imageUrl ||
+          getProductFallbackImage({ categorySlug: cat.slug, categoryName: cat.name }),
+        subtitle: cat.slug === "name-plates" ? "13 Role Colours" : "Shop Collection",
+      }))
       : FALLBACK_CATEGORIES.map((c) => ({
-          ...c,
-          href: c.slug === "name-plates" ? "/name-plates" : `/category/${c.slug}`,
-        }));
+        ...c,
+        href: c.slug === "name-plates" ? "/name-plates" : `/category/${c.slug}`,
+      }));
 
   const professionCards = professions.length > 0 ? professions : FALLBACK_PROFESSIONS;
   const faqs = cmsData.faqs.length > 0 ? cmsData.faqs.slice(0, 4) : FALLBACK_FAQS;
@@ -182,71 +182,71 @@ export default async function HomePage() {
   const heroSlides: HeroSlide[] =
     heroBanners.length > 0
       ? heroBanners.map((b, idx) => {
-          const palette = HERO_PALETTES[idx % HERO_PALETTES.length];
-          return {
-            id: b.id,
-            eyebrow: branding.tagline,
-            headline: b.title,
-            description: b.subtitle || "Quality clinical apparel & institutional uniforms.",
-            ctaLabel: b.ctaLabel || "Shop All Apparel",
-            ctaHref: b.ctaUrl || "/shop",
-            imageUrl: b.imageUrl || "/images/hero-slide-1.jpg",
-            imageAlt: b.title,
-            badgeText: b.title,
-            bgColor: palette.bgColor,
-            waveColor: palette.waveColor,
-          };
-        })
+        const palette = HERO_PALETTES[idx % HERO_PALETTES.length];
+        return {
+          id: b.id,
+          eyebrow: branding.tagline,
+          headline: b.title,
+          description: b.subtitle || "Quality clinical apparel & institutional uniforms.",
+          ctaLabel: b.ctaLabel || "Shop All Apparel",
+          ctaHref: b.ctaUrl || "/shop",
+          imageUrl: b.imageUrl || "/images/hero-slide-1.jpg",
+          imageAlt: b.title,
+          badgeText: b.title,
+          bgColor: palette.bgColor,
+          waveColor: palette.waveColor,
+        };
+      })
       : [
-          {
-            id: "slide-aprons",
-            eyebrow: "Aprons Collection",
-            headline: "Professional Aprons",
-            headlineAccent: "for Doctors & Lab Staff",
-            description:
-              "Breathable pure-cotton doctor coats and designer clinical aprons engineered for long OPD and hospital shifts.",
-            subTags: ["Doctor Aprons", "Dental Aprons", "Industrial Aprons"],
-            ctaLabel: "Shop Doctor Aprons",
-            ctaHref: "/category/doctor-aprons",
-            imageUrl: "/images/hero-slide-1.jpg",
-            imageAlt: "Indian doctors wearing tailored pure-white cotton medical aprons",
-            badgeText: "Aprons Collection",
-            bgColor: "#6B122D",
-            waveColor: "#9B2B57",
-          },
-          {
-            id: "slide-scrubs",
-            eyebrow: "Scrubs & Accessories",
-            headline: "Scrubs, Uniforms &",
-            headlineAccent: "Professional Accessories",
-            description:
-              "Colourfast V-neck OT scrub suits from S/M to 5XL, paired with student aprons and custom role-coded name plates.",
-            subTags: ["Scrub Suits", "Student Aprons", "Name Plates"],
-            ctaLabel: "Explore OT Scrubs",
-            ctaHref: "/category/scrubs-ot-dress",
-            imageUrl: "/images/hero-slide-2.jpg",
-            imageAlt: "Surgeons and OT staff in deep burgundy and clinical teal scrub suits",
-            badgeText: "Scrubs & Accessories",
-            bgColor: "#0B2F63",
-            waveColor: "#1D4E89",
-          },
-          {
-            id: "slide-nursing",
-            eyebrow: "Medical & Professional Wear",
-            headline: "Clinical Apparel Tailored",
-            headlineAccent: "for Everyday Confidence",
-            description:
-              "Classic camel and white stitched nursing sets and custom brass or acrylic name plates across 13 healthcare roles.",
-            subTags: ["Nursing Uniforms", "Brass Name Plates", "Bulk Institutional"],
-            ctaLabel: "Shop All Apparel",
-            ctaHref: "/shop",
-            imageUrl: "/images/hero-slide-3.jpg",
-            imageAlt: "Matron and staff nurse in camel and white stitched uniforms with brass name plates",
-            badgeText: "Medical & Professional Wear",
-            bgColor: "#5E1031",
-            waveColor: "#8B224B",
-          },
-        ];
+        {
+          id: "slide-aprons",
+          eyebrow: "Aprons Collection",
+          headline: "Professional Aprons",
+          headlineAccent: "for Doctors & Lab Staff",
+          description:
+            "Breathable pure-cotton doctor coats and designer clinical aprons engineered for long OPD and hospital shifts.",
+          subTags: ["Doctor Aprons", "Dental Aprons", "Industrial Aprons"],
+          ctaLabel: "Shop Doctor Aprons",
+          ctaHref: "/category/doctor-aprons",
+          imageUrl: "/images/hero-slide-1.jpg",
+          imageAlt: "Indian doctors wearing tailored pure-white cotton medical aprons",
+          badgeText: "Aprons Collection",
+          bgColor: "#6B122D",
+          waveColor: "#9B2B57",
+        },
+        {
+          id: "slide-scrubs",
+          eyebrow: "Scrubs & Accessories",
+          headline: "Scrubs, Uniforms &",
+          headlineAccent: "Professional Accessories",
+          description:
+            "Colourfast V-neck OT scrub suits from S/M to 5XL, paired with student aprons and custom role-coded name plates.",
+          subTags: ["Scrub Suits", "Student Aprons", "Name Plates"],
+          ctaLabel: "Explore OT Scrubs",
+          ctaHref: "/category/scrubs-ot-dress",
+          imageUrl: "/images/hero-slide-2.jpg",
+          imageAlt: "Surgeons and OT staff in deep burgundy and clinical teal scrub suits",
+          badgeText: "Scrubs & Accessories",
+          bgColor: "#0B2F63",
+          waveColor: "#1D4E89",
+        },
+        {
+          id: "slide-nursing",
+          eyebrow: "Medical & Professional Wear",
+          headline: "Clinical Apparel Tailored",
+          headlineAccent: "for Everyday Confidence",
+          description:
+            "Classic camel and white stitched nursing sets and custom brass or acrylic name plates across 13 healthcare roles.",
+          subTags: ["Nursing Uniforms", "Brass Name Plates", "Bulk Institutional"],
+          ctaLabel: "Shop All Apparel",
+          ctaHref: "/shop",
+          imageUrl: "/images/hero-slide-3.jpg",
+          imageAlt: "Matron and staff nurse in camel and white stitched uniforms with brass name plates",
+          badgeText: "Medical & Professional Wear",
+          bgColor: "#5E1031",
+          waveColor: "#8B224B",
+        },
+      ];
 
   return (
     <div className="overflow-x-hidden">
@@ -298,16 +298,21 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. Editorial Shop by Category Gallery (Studio / Behance Style) */}
-      <section className="border-b border-brand-border/70 bg-white py-9 sm:py-12">
+      {/* 3. Editorial Shop by Category Gallery */}
+      <section className="border-b border-brand-border/70 bg-white py-10 sm:py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between gap-4">
-            <h2 className="font-heading text-xl font-bold tracking-tight text-brand-primary sm:text-2xl">
-              Shop by Category
-            </h2>
+            <div>
+              <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-brand-secondary">
+                Collections
+              </p>
+              <h2 className="mt-0.5 font-heading text-xl font-bold tracking-tight text-brand-primary sm:text-2xl">
+                Shop by Category
+              </h2>
+            </div>
             <Link
               href="/shop"
-              className="group inline-flex shrink-0 items-center gap-1 font-heading text-xs font-semibold text-brand-primary transition hover:text-brand-secondary sm:text-sm"
+              className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brand-border bg-brand-bg/60 px-3.5 py-1.5 font-heading text-xs font-semibold text-brand-primary transition hover:border-brand-primary hover:bg-brand-primary hover:text-white sm:text-sm"
             >
               <span>View All</span>
               <ArrowRight
@@ -317,30 +322,30 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+          <div className="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
             {categoryTiles.map((cat) => (
               <Link
                 key={cat.slug}
                 href={cat.href}
                 className="group flex flex-col rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
               >
-                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#F6F2EE] ring-1 ring-inset ring-brand-border/50 transition duration-300 group-hover:bg-[#EFE9E2] group-hover:shadow-md group-hover:ring-brand-primary/30">
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-brand-border/80 bg-[#F3EBEF] transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-brand-primary/40 group-hover:bg-[#EDE1E7] group-hover:shadow-md">
                   {/* eslint-disable-next-line @next/next/img-element */}
                   <img
                     src={cat.image}
                     alt={cat.name}
                     loading="lazy"
-                    className="h-full w-full object-contain object-center p-2 transition duration-500 ease-out group-hover:scale-[1.05] sm:p-2.5"
+                    className="h-full w-full object-cover object-top mix-blend-multiply transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-2.5 right-2.5 flex h-7 w-7 translate-y-1 items-center justify-center rounded-full bg-white text-brand-primary opacity-0 shadow-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
+                    className="pointer-events-none absolute bottom-2.5 right-2.5 flex h-7 w-7 scale-90 items-center justify-center rounded-full bg-white/95 text-brand-primary opacity-0 shadow-sm ring-1 ring-black/5 transition-all duration-300 group-hover:scale-100 group-hover:opacity-100"
                   >
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
 
-                <p className="mt-2.5 text-center font-heading text-[13px] font-semibold leading-snug text-brand-text transition-colors duration-200 group-hover:text-brand-primary sm:text-sm">
+                <p className="mt-2.5 text-center font-heading text-[13px] font-semibold leading-snug tracking-tight text-brand-text transition-colors duration-200 group-hover:text-brand-primary sm:text-sm">
                   {cat.name}
                 </p>
               </Link>
@@ -397,48 +402,57 @@ export default async function HomePage() {
       <section className="bg-white py-12 sm:py-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-brand-border bg-brand-bg shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-brand-border bg-brand-mint/70 shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/prod-nameplate.jpg"
-                alt="Custom engraved brass-coated and acrylic medical name plate with magnetic and safety pin fittings"
+                src="/images/name-plates-showcase.jpg"
+                alt="Custom brass-coated and acrylic medical name plates with magnetic clasp"
+                loading="lazy"
                 className="aspect-[4/3] w-full object-cover"
               />
             </div>
           </div>
 
           <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-1.5 rounded bg-brand-mint px-3 py-1 font-heading text-xs font-bold uppercase tracking-wider text-brand-primary">
-              <Sparkles className="h-3.5 w-3.5 text-brand-secondary" aria-hidden="true" />
-              Made-to-Order Personalisation
-            </span>
-            <h2 className="mt-3 font-heading text-2xl font-bold text-brand-primary sm:text-3xl">
-              Profession-Coded Medical Name Plates
+            <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-brand-secondary">
+              Custom Name Plates
+            </p>
+            <h2 className="mt-1 font-heading text-2xl font-bold tracking-tight text-brand-primary sm:text-3xl">
+              Medical Name Plates
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-brand-muted sm:text-base">
-              Automatically colour-coded for 11 clinical designations — from Doctors and Matrons
-              (Black) to Staff Nurses (Blue), PAED Nursing (Baby Pink), and Students (White).
+            <p className="mt-2 text-sm text-brand-muted sm:text-base">
+              Role-coded colours for doctors, nurses, and hospital staff with live preview.
             </p>
 
-            <ul className="mt-5 space-y-3 text-sm text-brand-text">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-secondary" aria-hidden="true" />
-                <span>Three finishes: Brass Coated (₹350), Acrylic Coated (₹250), Acrylic (₹150)</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-secondary" aria-hidden="true" />
-                <span>Choice of Safety Pin or coat-friendly Magnetic clasp + optional Glass Shield</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-secondary" aria-hidden="true" />
-                <span>Live interactive preview before adding to cart (prepaid orders only)</span>
-              </li>
-            </ul>
+            <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-3">
+              {[
+                { label: "Acrylic", price: "₹150" },
+                { label: "Acrylic Coated", price: "₹250" },
+                { label: "Brass Coated", price: "₹350" },
+              ].map((tier) => (
+                <Link
+                  key={tier.label}
+                  href="/name-plates"
+                  className="rounded-xl border border-brand-border/80 bg-brand-bg/50 px-3 py-2.5 text-center transition hover:border-brand-primary/50 hover:bg-brand-bg"
+                >
+                  <p className="font-heading text-xs font-semibold text-brand-text sm:text-[13px]">
+                    {tier.label}
+                  </p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-brand-primary">
+                    {tier.price}
+                  </p>
+                </Link>
+              ))}
+            </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-4">
+            <p className="mt-3.5 text-xs font-medium text-brand-muted">
+              Safety Pin or Magnetic Clasp &middot; Optional Glass Shield (+₹50)
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-4">
               <Link
                 href="/name-plates"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-brand-primary-button px-6 font-heading text-sm font-semibold text-brand-button-text transition hover:opacity-90"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand-primary px-6 font-heading text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary"
               >
                 <span>Personalise Name Plate</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

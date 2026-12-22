@@ -35,7 +35,6 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
   const [mobileOpen, setMobileOpen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [liveCartCount, setLiveCartCount] = useState(cartCount);
   const [cartBump, setCartBump] = useState(false);
   const lastScrollY = useRef(0);
@@ -105,10 +104,6 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
       const currentY = window.scrollY;
       setIsScrolled(currentY > 12);
 
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (currentY / docHeight) * 100)) : 0;
-      setScrollProgress(pct);
-
       if (currentY <= 60) {
         setHeaderVisible(true);
       } else if (currentY > lastScrollY.current + 8 && currentY > 100) {
@@ -142,30 +137,12 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full border-b bg-white text-brand-text transition-all duration-300 ease-out ${
+        className={`sticky top-0 z-40 w-full border-b bg-white text-brand-text transition-all duration-200 ${
           isScrolled
-            ? "border-brand-border shadow-[0_6px_22px_rgba(36,20,27,0.10)]"
-            : "border-brand-border/70 shadow-[0_1px_10px_rgba(36,20,27,0.05)]"
+            ? "border-brand-border shadow-sm"
+            : "border-brand-border/70"
         } ${headerVisible || mobileOpen ? "translate-y-0" : "-translate-y-full"}`}
       >
-        {/* Slim Announcement Bar */}
-        <div className="bg-brand-footer text-[11px] text-white/90">
-          <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-1.5 sm:justify-between sm:px-6 lg:px-8">
-            <p className="truncate text-center font-medium tracking-wide sm:text-left">
-              Pan-India Delivery &bull; Aprons, Scrubs, Nursing Uniforms &amp; Name Plates
-            </p>
-            <div className="hidden shrink-0 items-center gap-4 sm:flex">
-              <Link href="/track-order" className="whitespace-nowrap transition hover:text-amber-200">
-                Track Order
-              </Link>
-              <span className="text-white/25" aria-hidden="true">|</span>
-              <Link href="/bulk-orders" className="whitespace-nowrap transition hover:text-amber-200">
-                Bulk Enquiries
-              </Link>
-            </div>
-          </div>
-        </div>
-
         {/* Main Responsive Navbar */}
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
           {/* Mobile & Tablet (< lg): Symmetrical 3-column bar (≡ | LOGO | User Cart) */}
@@ -317,17 +294,6 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
               </Link>
             </div>
           </div>
-        </div>
-
-        {/* Subtle Scroll Progress Line */}
-        <div
-          aria-hidden="true"
-          className="h-[2px] w-full overflow-hidden bg-transparent"
-        >
-          <div
-            className="h-full origin-left bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent transition-[width] duration-150 ease-out"
-            style={{ width: `${scrollProgress}%` }}
-          />
         </div>
       </header>
 
