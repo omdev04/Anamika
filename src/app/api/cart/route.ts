@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSessionUser, shouldUseSecureCookie } from "@/modules/auth/session";
 import {
@@ -38,6 +39,10 @@ function attachGuestCartCookie(
   guestToken: string | null | undefined,
   req: Request
 ) {
+  if (req.method !== "GET") {
+    revalidatePath("/cart");
+    revalidatePath("/checkout");
+  }
   if (!guestToken) return res;
   res.cookies.set({
     name: GUEST_CART_COOKIE_NAME,

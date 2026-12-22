@@ -568,7 +568,7 @@ export async function placeOrder(input: PlaceOrderInput) {
         accessToken: signOrderAccessToken(order.orderNumber, guestEmail || ""),
         deduplicated: false,
       };
-    });
+    }, { maxWait: 10000, timeout: 30000 });
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       const existingOrder = await prisma.order.findUnique({
