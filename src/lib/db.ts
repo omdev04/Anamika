@@ -6,11 +6,15 @@ import { PrismaClient } from "@prisma/client";
  */
 function appendMysqlPoolParams(url: string): string {
   let out = url;
+  const defaultLimit = process.env.VERCEL ? "1" : "5";
   if (!out.includes("connection_limit=")) {
-    out += out.includes("?") ? "&connection_limit=8" : "?connection_limit=8";
+    out += out.includes("?") ? `&connection_limit=${defaultLimit}` : `?connection_limit=${defaultLimit}`;
   }
   if (!out.includes("pool_timeout=")) {
-    out += out.includes("?") ? "&pool_timeout=15" : "?pool_timeout=15";
+    out += out.includes("?") ? "&pool_timeout=20" : "?pool_timeout=20";
+  }
+  if (!out.includes("connect_timeout=")) {
+    out += out.includes("?") ? "&connect_timeout=15" : "?connect_timeout=15";
   }
   return out;
 }
