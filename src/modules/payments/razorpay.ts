@@ -484,7 +484,8 @@ export async function verifyAndReconcileRazorpayPayment(input: {
         currency: actualCurrency,
         rawPayloadJson: JSON.stringify(rzpPayment),
         note: `Payment ${input.razorpayPaymentId} verified & captured via Razorpay`,
-      })
+      }),
+      { maxWait: 10000, timeout: 30000 }
     );
 
     if (!wasAlreadyPaid) {
@@ -529,7 +530,7 @@ export async function verifyAndReconcileRazorpayPayment(input: {
           data: { paymentStatus: PaymentStatus.FAILED },
         });
       }
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     const recipientEmail = order.guestEmail || order.customer?.email || "";
     if (recipientEmail) {
@@ -718,7 +719,7 @@ export async function handleRazorpayWebhook(
           rawPayloadJson: rawBody,
           note: `Payment ${razorpayPaymentId} captured via Razorpay webhook (${eventType})`,
         });
-      });
+      }, { maxWait: 10000, timeout: 30000 });
     } catch (error) {
       if (isUniqueConstraintError(error)) {
         return { deduplicated: true, eventType };

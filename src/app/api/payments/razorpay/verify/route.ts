@@ -44,8 +44,15 @@ export async function POST(req: Request): Promise<NextResponse> {
     ) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
+    console.error("[razorpay/verify] unexpected error:", error);
+    console.error("[Razorpay Verify Error]", error);
     return NextResponse.json(
-      { error: "Unable to verify Razorpay payment" },
+      {
+        error:
+          error instanceof Error && error.message
+            ? `Unable to verify Razorpay payment: ${error.message}`
+            : "Unable to verify Razorpay payment",
+      },
       { status: 500 }
     );
   }

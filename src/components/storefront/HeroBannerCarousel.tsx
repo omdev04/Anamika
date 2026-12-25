@@ -75,8 +75,8 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Full-Width Responsive Image Slider (16:9 friendly height on laptop/desktop) */}
-      <div className="relative h-[300px] w-full sm:h-[420px] lg:h-[540px] xl:h-[600px]">
+      {/* Full-Width Responsive Image Slider */}
+      <div className="relative h-[280px] w-full sm:h-[360px] lg:h-[460px] xl:h-[500px]">
         {slides.map((slide, idx) => {
           const isCurrent = idx === activeIndex;
           return (
@@ -96,24 +96,24 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
         {/* Subtle bottom-left gradient scrim for text readability without covering faces */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent sm:from-black/60 sm:via-black/15"
         />
 
         {/* Simple Headline + CTA Button anchored cleanly at bottom-left */}
-        <div className="relative z-10 mx-auto flex h-full max-w-7xl items-end px-5 pb-10 sm:px-10 sm:pb-12 lg:px-14">
-          <div className="max-w-lg">
-            <h1 className="font-heading text-xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl lg:text-4xl">
+        <div className="relative z-10 mx-auto flex h-full max-w-7xl items-end px-4 pb-8 sm:px-8 sm:pb-10 lg:px-12">
+          <div className="max-w-[260px] rounded-xl bg-black/20 p-3 backdrop-blur-[2px] sm:max-w-sm sm:rounded-2xl sm:border sm:border-white/15 sm:p-5 sm:shadow-lg sm:backdrop-blur-md">
+            <h1 className="font-heading text-base font-bold leading-snug tracking-tight text-white drop-shadow-sm sm:text-2xl lg:text-[26px]">
               {current.headline}
               {current.headlineAccent ? ` ${current.headlineAccent}` : ""}
             </h1>
 
-            <div className="mt-4">
+            <div className="mt-2.5 sm:mt-3.5">
               <Link
                 href={current.ctaHref}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-6 font-heading text-sm font-semibold text-brand-primary shadow-md transition hover:bg-neutral-100"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-4 font-heading text-xs font-semibold text-brand-primary shadow-sm transition hover:bg-neutral-100 sm:min-h-[40px] sm:gap-2 sm:px-5 sm:text-sm"
               >
                 <span>{current.ctaLabel}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
