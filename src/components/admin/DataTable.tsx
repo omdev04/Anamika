@@ -15,11 +15,17 @@ interface DataTableProps<T> {
   rows: T[];
   columns: DataTableColumn<T>[];
   getRowKey: (row: T) => string;
+  onRowClick?: (row: T) => void;
   searchPlaceholder?: string;
   searchMatcher?: (row: T, query: string) => boolean;
   emptyMessage?: string;
   toolbarExtra?: ReactNode;
   defaultPageSize?: number;
+}
+
+function shouldIgnoreRowClick(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return Boolean(target.closest("button, a, select, input, textarea, label"));
 }
 
 function getWindowedPages(current: number, total: number): Array<number | "ellipsis"> {
@@ -42,6 +48,7 @@ export function DataTable<T>({
   rows,
   columns,
   getRowKey,
+  onRowClick,
   searchPlaceholder = "Search...",
   searchMatcher,
   emptyMessage = "No records found.",
@@ -107,7 +114,16 @@ export function DataTable<T>({
             {paginatedRows.map((row) => (
               <div
                 key={getRowKey(row)}
-                className="rounded-2xl border border-brand-border bg-white p-4 shadow-xs"
+                onClick={
+                  onRowClick
+                    ? (e) => {
+                        if (!shouldIgnoreRowClick(e.target)) onRowClick(row);
+                      }
+                    : undefined
+                }
+                className={`rounded-2xl border border-brand-border bg-white p-4 shadow-xs ${
+                  onRowClick ? "cursor-pointer transition hover:border-brand-primary/50" : ""
+                }`}
               >
                 <dl className="space-y-2">
                   {columns
@@ -147,7 +163,17 @@ export function DataTable<T>({
               </thead>
               <tbody className="divide-y divide-brand-border">
                 {paginatedRows.map((row) => (
-                  <tr key={getRowKey(row)} className="hover:bg-brand-bg/60">
+                  <tr
+                    key={getRowKey(row)}
+                    onClick={
+                      onRowClick
+                        ? (e) => {
+                            if (!shouldIgnoreRowClick(e.target)) onRowClick(row);
+                          }
+                        : undefined
+                    }
+                    className={`hover:bg-brand-bg/60 ${onRowClick ? "cursor-pointer transition-colors" : ""}`}
+                  >
                     {columns.map((col) => (
                       <td
                         key={col.key}

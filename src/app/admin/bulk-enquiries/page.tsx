@@ -14,6 +14,12 @@ export default async function AdminBulkEnquiriesPage() {
       const enquiries = await prisma.bulkEnquiry.findMany({
         orderBy: { createdAt: "desc" },
         take: 150,
+        include: {
+          enquiryNotes: {
+            orderBy: { createdAt: "desc" },
+            include: { author: { select: { id: true, name: true } } },
+          },
+        },
       });
       rows = enquiries.map((e) => ({
         id: e.id,
@@ -24,8 +30,16 @@ export default async function AdminBulkEnquiriesPage() {
         city: e.city,
         estimatedQty: e.estimatedQty,
         productInterest: e.productInterest,
+        notes: e.notes,
         status: e.status,
         createdAt: e.createdAt.toISOString(),
+        updatedAt: e.updatedAt.toISOString(),
+        enquiryNotes: e.enquiryNotes.map((n) => ({
+          id: n.id,
+          note: n.note,
+          createdAt: n.createdAt.toISOString(),
+          authorName: n.author?.name ?? "Admin",
+        })),
       }));
     } catch {
       rows = [];
