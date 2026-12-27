@@ -118,22 +118,22 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
         </div>
 
         {/* Editorial Campaign Copy & Dual CTAs */}
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pt-2 pb-12 sm:px-8 sm:pt-3 sm:pb-12 lg:h-full lg:px-14 lg:py-0 xl:px-16">
-          <div className="mx-auto flex max-w-lg flex-col items-center text-center lg:mx-0 lg:max-w-[460px] lg:items-start lg:text-left">
-            <span className="font-heading text-[11px] font-bold uppercase tracking-[0.2em] text-amber-200/95">
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pt-2 pb-11 sm:px-8 sm:pt-3 sm:pb-12 lg:h-full lg:px-14 lg:py-0 xl:px-16">
+          <div className="mx-auto flex max-w-md flex-col items-center text-center sm:max-w-lg lg:mx-0 lg:max-w-[460px] lg:items-start lg:text-left">
+            <span className="font-heading text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200/95 sm:text-[11px] sm:tracking-[0.2em]">
               {current.eyebrow}
             </span>
 
-            <h1 className="mt-2 font-heading text-2xl font-bold leading-[1.12] tracking-tight text-white sm:text-3xl lg:text-[40px] xl:text-[44px]">
+            <h1 className="mt-1.5 font-heading text-xl font-bold leading-[1.16] tracking-tight text-white sm:mt-2 sm:text-3xl sm:leading-[1.12] lg:text-[40px] xl:text-[44px]">
               {current.headline}
               {current.headlineAccent && (
-                <span className="mt-1 block text-amber-200">
+                <span className="mt-0.5 block text-amber-200 sm:mt-1">
                   {current.headlineAccent}
                 </span>
               )}
             </h1>
 
-            <p className="mt-3 line-clamp-2 max-w-md text-xs leading-relaxed text-white/80 sm:text-sm">
+            <p className="mt-2 line-clamp-2 max-w-sm text-[11px] leading-snug text-white/80 sm:mt-3 sm:max-w-md sm:text-sm sm:leading-relaxed">
               {current.description}
             </p>
 
