@@ -739,7 +739,7 @@ export function ShippingClient({
                         <p className="truncate font-heading text-sm font-bold text-brand-primary">
                           {q.courierName}
                         </p>
-                        <span className="font-mono text-sm font-bold text-brand-primary">
+                        <span className="font-heading text-sm font-bold tracking-tight text-brand-primary tabular-nums">
                           ₹{q.freightCharge.toFixed(2)}
                         </span>
                       </div>

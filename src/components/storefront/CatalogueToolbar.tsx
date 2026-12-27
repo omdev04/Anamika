@@ -172,7 +172,7 @@ export function CatalogueToolbar({
                           {cat?.name ?? "Medical Apparel"}
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-xs font-bold text-brand-primary">
+                      <span className="shrink-0 font-heading text-xs font-bold tabular-nums text-brand-primary">
                         ₹{Math.round(Number(item.basePrice))}
                       </span>
                     </Link>

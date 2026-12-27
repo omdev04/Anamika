@@ -333,7 +333,7 @@ export function TrackOrderClient({
 
               <div className="flex flex-wrap items-center gap-3">
                 <div className="text-right">
-                  <p className="font-mono text-xl font-bold text-brand-primary">
+                  <p className="font-heading text-xl font-bold tracking-tight text-brand-primary tabular-nums">
                     {formatInr(order.grandTotal)}
                   </p>
                   <p className="text-[11px] font-semibold uppercase text-brand-muted">
@@ -500,7 +500,7 @@ export function TrackOrderClient({
                           </p>
                         )}
                       </div>
-                      <span className="font-mono text-sm font-bold text-brand-primary">
+                      <span className="font-heading text-sm font-bold tracking-tight text-brand-primary tabular-nums">
                         {formatInr(item.lineTotal)}
                       </span>
                     </div>
@@ -510,29 +510,29 @@ export function TrackOrderClient({
                 <div className="mt-4 space-y-1.5 border-t border-brand-border pt-4 text-xs text-brand-muted">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span className="font-mono">{formatInr(order.subtotal)}</span>
+                    <span className="font-heading font-medium tabular-nums">{formatInr(order.subtotal)}</span>
                   </div>
                   {order.discountTotal > 0 && (
                     <div className="flex justify-between text-emerald-700">
                       <span>Discount</span>
-                      <span className="font-mono">-{formatInr(order.discountTotal)}</span>
+                      <span className="font-heading font-medium tabular-nums">-{formatInr(order.discountTotal)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
                     <span>Shipping</span>
-                    <span className="font-mono">
+                    <span className="font-heading font-medium tabular-nums">
                       {order.shippingTotal === 0 ? "FREE" : formatInr(order.shippingTotal)}
                     </span>
                   </div>
                   {order.taxTotal > 0 && (
                     <div className="flex justify-between">
                       <span>Tax (GST Included)</span>
-                      <span className="font-mono">{formatInr(order.taxTotal)}</span>
+                      <span className="font-heading font-medium tabular-nums">{formatInr(order.taxTotal)}</span>
                     </div>
                   )}
                   <div className="flex justify-between border-t border-brand-border pt-2 text-sm font-bold text-brand-primary">
                     <span>Grand Total</span>
-                    <span className="font-mono">{formatInr(order.grandTotal)}</span>
+                    <span className="font-heading tracking-tight tabular-nums">{formatInr(order.grandTotal)}</span>
                   </div>
                 </div>
               </div>

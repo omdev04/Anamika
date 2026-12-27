@@ -232,11 +232,11 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
         )}
 
         <div className="mt-auto flex flex-wrap items-baseline gap-2 pt-2">
-          <span className="font-mono text-[15px] font-bold tracking-tight tabular-nums text-brand-primary sm:text-base">
+          <span className="font-heading text-[15px] font-bold tracking-tight tabular-nums text-brand-primary sm:text-base">
             {formatInr(basePrice)}
           </span>
           {hasDiscount && (
-            <span className="font-mono text-xs tabular-nums text-brand-muted line-through">
+            <span className="font-heading text-xs tabular-nums text-brand-muted line-through">
               {formatInr(compareAtPrice)}
             </span>
           )}

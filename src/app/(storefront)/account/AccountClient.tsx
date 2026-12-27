@@ -393,7 +393,7 @@ export function AccountClient({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <span className="mr-2 font-mono text-base font-bold text-brand-primary">
+                    <span className="mr-2 font-heading text-base font-bold tabular-nums text-brand-primary">
                       {formatInr(order.grandTotal)}
                     </span>
                     <Link
@@ -843,7 +843,7 @@ export function AccountClient({
                     <p className="mt-1 text-xs text-brand-muted">
                       {item.variantTitle} · <span className="font-mono">{item.sku}</span>
                     </p>
-                    <p className="mt-2 font-mono text-sm font-bold text-brand-primary">
+                    <p className="mt-2 font-heading text-sm font-bold tabular-nums text-brand-primary">
                       {formatInr(item.price)}
                     </p>
                   </div>

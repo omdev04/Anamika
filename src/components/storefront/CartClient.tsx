@@ -213,7 +213,7 @@ export function CartClient({ initialSummary }: CartClientProps) {
                     </p>
                   )}
 
-                  <p className="font-mono text-sm font-semibold text-brand-primary">
+                  <p className="font-heading text-sm font-semibold tabular-nums text-brand-primary">
                     {formatInr(item.unitPrice)} each
                   </p>
                 </div>
@@ -248,7 +248,7 @@ export function CartClient({ initialSummary }: CartClientProps) {
                   </div>
 
                   <div className="text-right">
-                    <p className="font-mono text-base font-bold text-brand-primary">
+                    <p className="font-heading text-base font-bold tabular-nums text-brand-primary">
                       {formatInr(item.lineTotal)}
                     </p>
                   </div>
@@ -302,35 +302,35 @@ export function CartClient({ initialSummary }: CartClientProps) {
           <dl className="space-y-2.5 border-t border-brand-border pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-brand-muted">Subtotal ({summary.itemCount} items)</dt>
-              <dd className="font-mono font-semibold text-brand-primary">
+              <dd className="font-heading font-semibold tabular-nums text-brand-primary">
                 {formatInr(summary.subtotal)}
               </dd>
             </div>
             {summary.discountTotal > 0 && (
               <div className="flex justify-between text-emerald-700">
                 <dt>Discount ({summary.appliedCouponCode})</dt>
-                <dd className="font-mono font-semibold">
+                <dd className="font-heading font-semibold tabular-nums">
                   -{formatInr(summary.discountTotal)}
                 </dd>
               </div>
             )}
             <div className="flex justify-between">
               <dt className="text-brand-muted">Shipping</dt>
-              <dd className="font-mono font-semibold text-brand-primary">
+              <dd className="font-heading font-semibold tabular-nums text-brand-primary">
                 {summary.shippingTotal === 0 ? "FREE" : formatInr(summary.shippingTotal)}
               </dd>
             </div>
             {summary.gstEnabled && (
               <div className="flex justify-between">
                 <dt className="text-brand-muted">Estimated GST</dt>
-                <dd className="font-mono font-semibold text-brand-primary">
+                <dd className="font-heading font-semibold tabular-nums text-brand-primary">
                   {formatInr(summary.taxTotal)}
                 </dd>
               </div>
             )}
             <div className="flex justify-between border-t border-brand-border pt-3 text-base font-bold text-brand-primary">
               <dt>Total</dt>
-              <dd className="font-mono">{formatInr(summary.grandTotal)}</dd>
+              <dd className="font-heading tabular-nums">{formatInr(summary.grandTotal)}</dd>
             </div>
           </dl>
 

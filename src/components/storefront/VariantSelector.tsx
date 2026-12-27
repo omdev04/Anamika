@@ -228,11 +228,11 @@ export function VariantSelector({
   return (
     <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-baseline gap-3">
-        <span className="font-mono text-2xl font-bold text-brand-primary sm:text-3xl">
+        <span className="font-heading text-2xl font-bold tabular-nums text-brand-primary sm:text-3xl">
           {formatInr(displayPrice)}
         </span>
         {displayCompareAt && displayCompareAt > displayPrice && (
-          <span className="font-mono text-base text-brand-muted line-through">
+          <span className="font-heading text-base tabular-nums text-brand-muted line-through">
             {formatInr(displayCompareAt)}
           </span>
         )}
@@ -525,7 +525,7 @@ export function VariantSelector({
             <p className="truncate font-heading text-xs font-semibold text-brand-primary">
               {productName}
             </p>
-            <p className="font-mono text-sm font-bold text-brand-secondary">
+            <p className="font-heading text-sm font-bold tabular-nums text-brand-secondary">
               {formatInr(displayPrice)}
             </p>
           </div>

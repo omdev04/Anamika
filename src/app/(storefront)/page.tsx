@@ -399,10 +399,11 @@ export default async function HomePage() {
       </section>
 
       {/* 6. Spotlight Feature Split: Custom Name Plate Configurator */}
-      <section className="bg-white py-12 sm:py-16">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-brand-border bg-brand-mint/70 shadow-sm">
+      <section className="bg-brand-bg py-10 sm:py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-3xl border border-brand-border bg-white p-5 shadow-xs sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
+            <div className="lg:col-span-6">
+              <div className="relative overflow-hidden rounded-2xl border border-brand-border/80 bg-brand-mint/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/name-plates-showcase.jpg"
@@ -410,6 +411,11 @@ export default async function HomePage() {
                 loading="lazy"
                 className="aspect-[4/3] w-full object-cover"
               />
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-full bg-white/95 px-3 py-1 font-heading text-[11px] font-semibold text-brand-primary shadow-sm backdrop-blur-xs">
+                  14 Role Colours &middot; Pin &amp; Magnetic
+                </span>
+              </div>
             </div>
           </div>
 
@@ -433,12 +439,12 @@ export default async function HomePage() {
                 <Link
                   key={tier.label}
                   href="/name-plates"
-                  className="rounded-xl border border-brand-border/80 bg-brand-bg/50 px-3 py-2.5 text-center transition hover:border-brand-primary/50 hover:bg-brand-bg"
+                  className="group rounded-2xl border border-brand-border bg-brand-bg/40 px-3 py-3 text-center transition hover:border-brand-primary/50 hover:bg-brand-bg"
                 >
-                  <p className="font-heading text-xs font-semibold text-brand-text sm:text-[13px]">
+                  <p className="font-heading text-[11px] font-semibold text-brand-text sm:text-[13px]">
                     {tier.label}
                   </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold text-brand-primary">
+                  <p className="mt-1 font-heading text-[15px] font-bold tracking-tight text-brand-primary tabular-nums sm:text-base">
                     {tier.price}
                   </p>
                 </Link>
@@ -457,10 +463,11 @@ export default async function HomePage() {
                 <span>Personalise Name Plate</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <span className="font-mono text-sm font-semibold text-brand-secondary">
+              <span className="font-heading text-sm font-semibold text-brand-secondary tabular-nums">
                 Starting at ₹150
               </span>
             </div>
+          </div>
           </div>
         </div>
       </section>

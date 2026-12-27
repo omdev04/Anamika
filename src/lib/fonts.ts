@@ -1,7 +1,7 @@
 const CORE_FONT_CSS_MAP: Record<string, string> = {
-  "Plus Jakarta Sans": 'var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif',
-  Inter: 'var(--font-inter), "Inter", sans-serif',
-  "Spline Sans Mono": 'var(--font-spline-sans-mono), "Spline Sans Mono", monospace',
+  "Plus Jakarta Sans": 'var(--font-plus-jakarta), var(--font-noto-sans), "Plus Jakarta Sans", sans-serif',
+  Inter: 'var(--font-inter), var(--font-noto-sans), "Inter", sans-serif',
+  "Spline Sans Mono": 'var(--font-spline-sans-mono), var(--font-noto-sans), "Spline Sans Mono", monospace',
 };
 
 const OPTIONAL_GOOGLE_FONT_SPECS: Record<string, string> = {
@@ -23,8 +23,8 @@ export function resolveFontCssValue(fontName: string | null | undefined, fallbac
   if (OPTIONAL_GOOGLE_FONT_SPECS[target]) {
     const isMono = target.toLowerCase().includes("mono");
     return isMono
-      ? `"${target}", var(--font-spline-sans-mono), monospace`
-      : `"${target}", var(--font-plus-jakarta), var(--font-inter), sans-serif`;
+      ? `"${target}", var(--font-noto-sans), var(--font-spline-sans-mono), monospace`
+      : `"${target}", var(--font-noto-sans), var(--font-plus-jakarta), var(--font-inter), sans-serif`;
   }
   return CORE_FONT_CSS_MAP[fallback] ?? fallback;
 }

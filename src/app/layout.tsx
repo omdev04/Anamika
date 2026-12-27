@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
-import { Inter, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
+import { Inter, Noto_Sans, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
 import { buildOptionalFontsStylesheetUrl } from "@/lib/fonts";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { TrackingScripts } from "@/components/analytics/TrackingScripts";
@@ -23,6 +23,13 @@ const splineSansMono = Spline_Sans_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-spline-sans-mono",
+  display: "swap",
+});
+
+const notoSans = Noto_Sans({
+  subsets: ["latin", "devanagari"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-noto-sans",
   display: "swap",
 });
 
@@ -55,7 +62,7 @@ export default async function RootLayout({
     <html
       lang="en"
       style={themeStyle}
-      className={`${plusJakarta.variable} ${inter.variable} ${splineSansMono.variable}`}
+      className={`${plusJakarta.variable} ${inter.variable} ${splineSansMono.variable} ${notoSans.variable}`}
       suppressHydrationWarning
     >
       <head>

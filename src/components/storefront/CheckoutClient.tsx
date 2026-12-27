@@ -337,7 +337,7 @@ export function CheckoutClient({
           </p>
           <p className="mt-1">
             <span className="font-semibold">Total Payable:</span>{" "}
-            <span className="font-mono font-bold">
+            <span className="font-heading font-bold tabular-nums">
               {formatInr(placedOrder.order.grandTotal)}
             </span>
           </p>
@@ -603,7 +603,7 @@ export function CheckoutClient({
                   </p>
                   <p className="text-xs text-brand-muted">{item.variantTitle}</p>
                 </div>
-                <span className="shrink-0 font-mono font-semibold text-brand-primary">
+                <span className="shrink-0 font-heading font-semibold tabular-nums text-brand-primary">
                   {formatInr(item.lineTotal)}
                 </span>
               </li>
@@ -613,19 +613,19 @@ export function CheckoutClient({
           <dl className="space-y-2 border-t border-brand-border pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-brand-muted">Subtotal</dt>
-              <dd className="font-mono font-semibold">{formatInr(summary.subtotal)}</dd>
+              <dd className="font-heading font-semibold tabular-nums">{formatInr(summary.subtotal)}</dd>
             </div>
             {summary.discountTotal > 0 && (
               <div className="flex justify-between text-emerald-700">
                 <dt>Discount</dt>
-                <dd className="font-mono font-semibold">
+                <dd className="font-heading font-semibold tabular-nums">
                   -{formatInr(summary.discountTotal)}
                 </dd>
               </div>
             )}
             <div className="flex justify-between">
               <dt className="text-brand-muted">Shipping</dt>
-              <dd className="font-mono font-semibold">
+              <dd className="font-heading font-semibold tabular-nums">
                 {summary.shippingTotal === 0 ? "FREE" : formatInr(summary.shippingTotal)}
               </dd>
             </div>
@@ -634,7 +634,7 @@ export function CheckoutClient({
                 {summary.cgstTotal > 0 && (
                   <div className="flex justify-between text-xs text-brand-muted">
                     <dt>CGST + SGST</dt>
-                    <dd className="font-mono">
+                    <dd className="font-heading tabular-nums">
                       {formatInr(summary.cgstTotal)} + {formatInr(summary.sgstTotal)}
                     </dd>
                   </div>
@@ -642,14 +642,14 @@ export function CheckoutClient({
                 {summary.igstTotal > 0 && (
                   <div className="flex justify-between text-xs text-brand-muted">
                     <dt>IGST</dt>
-                    <dd className="font-mono">{formatInr(summary.igstTotal)}</dd>
+                    <dd className="font-heading tabular-nums">{formatInr(summary.igstTotal)}</dd>
                   </div>
                 )}
               </>
             )}
             <div className="flex justify-between border-t border-brand-border pt-3 text-base font-bold text-brand-primary">
               <dt>Grand Total</dt>
-              <dd className="font-mono">{formatInr(summary.grandTotal)}</dd>
+              <dd className="font-heading tabular-nums">{formatInr(summary.grandTotal)}</dd>
             </div>
           </dl>
 

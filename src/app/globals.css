@@ -21,14 +21,14 @@
   html {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: var(--font-sans, var(--font-inter), sans-serif);
+    font-family: var(--font-sans, var(--font-inter), var(--font-noto-sans), sans-serif);
   }
 
   body {
     min-height: 100vh;
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: var(--font-sans, var(--font-inter), sans-serif);
+    font-family: var(--font-sans, var(--font-inter), var(--font-noto-sans), sans-serif);
     overflow-x: hidden;
   }
 
@@ -38,7 +38,7 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-heading, var(--font-plus-jakarta), sans-serif);
+    font-family: var(--font-heading, var(--font-plus-jakarta), var(--font-noto-sans), sans-serif);
     color: var(--color-primary);
   }
 }

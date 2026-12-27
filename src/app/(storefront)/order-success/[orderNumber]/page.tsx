@@ -160,7 +160,7 @@ export default async function OrderSuccessPage({
             <p className="font-heading text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
               Total Amount
             </p>
-            <p className="mt-1 font-mono text-sm font-bold text-brand-primary">
+            <p className="mt-1 font-heading text-sm font-bold tabular-nums text-brand-primary">
               {formatInr(Number(order.grandTotal))}
             </p>
           </div>
@@ -191,7 +191,7 @@ export default async function OrderSuccessPage({
                     </p>
                   )}
                 </div>
-                <div className="shrink-0 font-mono text-sm font-bold text-brand-primary">
+                <div className="shrink-0 font-heading text-sm font-bold tabular-nums text-brand-primary">
                   {formatInr(Number(item.lineTotal))}
                 </div>
               </li>
@@ -226,17 +226,17 @@ export default async function OrderSuccessPage({
             <dl className="mt-2 space-y-1.5 text-xs text-brand-text">
               <div className="flex justify-between">
                 <dt className="text-brand-muted">Subtotal</dt>
-                <dd className="font-mono">{formatInr(Number(order.subtotal))}</dd>
+                <dd className="font-heading font-semibold tabular-nums">{formatInr(Number(order.subtotal))}</dd>
               </div>
               {Number(order.discountTotal) > 0 && (
                 <div className="flex justify-between text-brand-secondary">
                   <dt>Discount</dt>
-                  <dd className="font-mono">-{formatInr(Number(order.discountTotal))}</dd>
+                  <dd className="font-heading font-semibold tabular-nums">-{formatInr(Number(order.discountTotal))}</dd>
                 </div>
               )}
               <div className="flex justify-between">
                 <dt className="text-brand-muted">Shipping</dt>
-                <dd className="font-mono">
+                <dd className="font-heading font-semibold tabular-nums">
                   {Number(order.shippingTotal) === 0
                     ? "FREE"
                     : formatInr(Number(order.shippingTotal))}
@@ -245,12 +245,12 @@ export default async function OrderSuccessPage({
               {Number(order.taxTotal) > 0 && (
                 <div className="flex justify-between">
                   <dt className="text-brand-muted">GST</dt>
-                  <dd className="font-mono">{formatInr(Number(order.taxTotal))}</dd>
+                  <dd className="font-heading font-semibold tabular-nums">{formatInr(Number(order.taxTotal))}</dd>
                 </div>
               )}
               <div className="flex justify-between border-t border-brand-border pt-2 font-heading text-sm font-bold text-brand-primary">
                 <dt>Grand Total</dt>
-                <dd className="font-mono">{formatInr(Number(order.grandTotal))}</dd>
+                <dd className="font-heading tabular-nums">{formatInr(Number(order.grandTotal))}</dd>
               </div>
             </dl>
           </div>

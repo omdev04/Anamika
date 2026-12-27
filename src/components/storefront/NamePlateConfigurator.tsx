@@ -433,7 +433,7 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
                     <span className="font-heading text-sm font-bold text-brand-primary">
                       {matName}
                     </span>
-                    <span className="font-mono text-sm font-bold text-brand-secondary">
+                    <span className="font-heading text-sm font-bold tabular-nums text-brand-secondary">
                       {formatInr(price)}
                     </span>
                   </div>
@@ -472,7 +472,7 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
                   >
                     <span className="font-heading text-xs font-bold">{fitName}</span>
                     <span
-                      className={`font-mono text-[11px] ${
+                      className={`font-heading text-[11px] font-semibold tabular-nums ${
                         selected ? "text-white/85" : "text-brand-muted"
                       }`}
                     >
@@ -516,7 +516,7 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
                   >
                     <span className="font-heading text-xs font-bold">{opt.label}</span>
                     <span
-                      className={`font-mono text-[11px] ${
+                      className={`font-heading text-[11px] font-semibold tabular-nums ${
                         selected ? "text-white/85" : "text-brand-muted"
                       }`}
                     >
@@ -570,13 +570,13 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex items-center justify-between text-brand-muted">
               <dt>Material ({material})</dt>
-              <dd className="font-mono font-medium text-brand-text">
+              <dd className="font-heading font-semibold tabular-nums text-brand-text">
                 {formatInr(livePricing.basePrice)}
               </dd>
             </div>
             <div className="flex items-center justify-between text-brand-muted">
               <dt>Fitting ({fitting})</dt>
-              <dd className="font-mono font-medium text-brand-text">
+              <dd className="font-heading font-semibold tabular-nums text-brand-text">
                 {livePricing.fittingSurcharge > 0
                   ? `+${formatInr(livePricing.fittingSurcharge)}`
                   : "₹0"}
@@ -584,7 +584,7 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
             </div>
             <div className="flex items-center justify-between text-brand-muted">
               <dt>Glass Shield ({glassShield ? "Yes" : "No"})</dt>
-              <dd className="font-mono font-medium text-brand-text">
+              <dd className="font-heading font-semibold tabular-nums text-brand-text">
                 {livePricing.glassSurcharge > 0
                   ? `+${formatInr(livePricing.glassSurcharge)}`
                   : "₹0"}
@@ -594,7 +594,7 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
               <dt>
                 Total ({quantity} × {formatInr(livePricing.unitPrice)})
               </dt>
-              <dd data-testid="nameplate-total" className="font-mono text-xl text-brand-secondary">
+              <dd data-testid="nameplate-total" className="font-heading text-xl font-bold tabular-nums text-brand-secondary">
                 {formatInr(livePricing.lineTotal)}
               </dd>
             </div>
@@ -623,7 +623,7 @@ ${designation.trim() ? `- Designation: ${designation.trim()}\n` : ""}- Material:
               {verifiedQuote.quantity} × {verifiedQuote.input.category} ({verifiedQuote.breakdown.plateColour}) •{" "}
               {verifiedQuote.input.material} • {verifiedQuote.input.fitting}
               {verifiedQuote.input.glassShield ? " • Glass Shield" : ""} —{" "}
-              <span className="font-mono font-bold text-brand-primary">
+              <span className="font-heading font-bold tabular-nums text-brand-primary">
                 {formatInr(verifiedQuote.breakdown.lineTotal)}
               </span>
             </p>

@@ -639,8 +639,8 @@ export function AppearanceEditor({
                     Breathable 220 GSM twill weave tailored for clinical shifts and hospital wards.
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-bold text-[var(--color-primary)]">
-                      INR 899
+                    <span className="font-heading text-sm font-bold tracking-tight text-[var(--color-primary)] tabular-nums">
+                      ₹899
                     </span>
                     <button
                       type="button"
