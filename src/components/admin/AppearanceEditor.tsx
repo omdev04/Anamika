@@ -28,7 +28,7 @@ import {
   type ThemeTokenKey,
   type ThemeTokens,
 } from "@/modules/branding/tokens";
-import { resolveFontCssValue } from "@/lib/fonts";
+import { buildOptionalFontsStylesheetUrl, resolveFontCssValue } from "@/lib/fonts";
 
 const TOKEN_LABELS: Record<ThemeTokenKey, { label: string; hint: string }> = {
   primary: { label: "Primary", hint: "Headings & brand anchors" },
@@ -94,6 +94,11 @@ export function AppearanceEditor({
       fontFamily: resolveFontCssValue(bodyFont, DEFAULT_TYPOGRAPHY.bodyFont),
     } as CSSProperties;
   }, [tokens, headingFont, bodyFont, monoFont]);
+
+  const optionalFontsPreviewUrl = useMemo(
+    () => buildOptionalFontsStylesheetUrl([headingFont, bodyFont, monoFont]),
+    [headingFont, bodyFont, monoFont]
+  );
 
   async function refreshWorkspace(syncDraft = false) {
     const res = await fetch("/api/admin/branding", { cache: "no-store" });
@@ -583,6 +588,9 @@ export function AppearanceEditor({
             data-testid="appearance-live-preview"
             className="rounded-2xl border border-brand-border bg-white p-5"
           >
+            {optionalFontsPreviewUrl && (
+              <link rel="stylesheet" href={optionalFontsPreviewUrl} />
+            )}
             <div className="mb-3 flex items-center gap-2">
               <Eye className="h-4 w-4 text-brand-secondary" />
               <h3 className="font-heading text-base font-bold text-brand-primary">

@@ -1,18 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
-import {
-  DM_Sans,
-  Inter,
-  JetBrains_Mono,
-  Lato,
-  Montserrat,
-  Open_Sans,
-  Outfit,
-  Plus_Jakarta_Sans,
-  Poppins,
-  Roboto,
-  Spline_Sans_Mono,
-} from "next/font/google";
+import { Inter, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
+import { buildOptionalFontsStylesheetUrl } from "@/lib/fonts";
 import { getPublishedThemeAndBranding } from "@/modules/branding/service";
 import { TrackingScripts } from "@/components/analytics/TrackingScripts";
 import { NavigationProgress } from "@/components/ui/NavigationProgress";
@@ -20,71 +9,13 @@ import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-plus-jakarta",
-  display: "swap",
-});
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-outfit",
-  display: "swap",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-  display: "swap",
-});
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-montserrat",
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-dm-sans",
   display: "swap",
 });
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-inter",
-  display: "swap",
-});
-
-const lato = Lato({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-lato",
-  display: "swap",
-});
-
-const openSans = Open_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-open-sans",
-  display: "swap",
-});
-
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-roboto",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
@@ -94,20 +25,6 @@ const splineSansMono = Spline_Sans_Mono({
   variable: "--font-spline-sans-mono",
   display: "swap",
 });
-
-const FONT_VARIABLE_CLASSES = [
-  plusJakarta.variable,
-  outfit.variable,
-  poppins.variable,
-  montserrat.variable,
-  dmSans.variable,
-  inter.variable,
-  lato.variable,
-  openSans.variable,
-  roboto.variable,
-  jetbrainsMono.variable,
-  splineSansMono.variable,
-].join(" ");
 
 export async function generateMetadata(): Promise<Metadata> {
   const { branding } = await getPublishedThemeAndBranding();
@@ -126,16 +43,26 @@ export default async function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const { cssVars } = await getPublishedThemeAndBranding();
+  const { cssVars, typography } = await getPublishedThemeAndBranding();
   const themeStyle = cssVars as CSSProperties;
+  const optionalFontsHref = buildOptionalFontsStylesheetUrl([
+    typography.headingFont,
+    typography.bodyFont,
+    typography.monoFont,
+  ]);
 
   return (
     <html
       lang="en"
       style={themeStyle}
-      className={FONT_VARIABLE_CLASSES}
+      className={`${plusJakarta.variable} ${inter.variable} ${splineSansMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        {optionalFontsHref && (
+          <link rel="stylesheet" href={optionalFontsHref} />
+        )}
+      </head>
       <body
         className="min-h-screen bg-brand-bg font-sans text-brand-text antialiased"
         suppressHydrationWarning

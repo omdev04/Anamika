@@ -1,18 +1,42 @@
-export const FONT_CSS_MAP: Record<string, string> = {
+const CORE_FONT_CSS_MAP: Record<string, string> = {
   "Plus Jakarta Sans": 'var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif',
-  Outfit: 'var(--font-outfit), "Outfit", sans-serif',
-  Poppins: 'var(--font-poppins), "Poppins", sans-serif',
-  Montserrat: 'var(--font-montserrat), "Montserrat", sans-serif',
-  "DM Sans": 'var(--font-dm-sans), "DM Sans", sans-serif',
   Inter: 'var(--font-inter), "Inter", sans-serif',
-  Lato: 'var(--font-lato), "Lato", sans-serif',
-  "Open Sans": 'var(--font-open-sans), "Open Sans", sans-serif',
-  Roboto: 'var(--font-roboto), "Roboto", sans-serif',
-  "JetBrains Mono": 'var(--font-jetbrains-mono), "JetBrains Mono", monospace',
   "Spline Sans Mono": 'var(--font-spline-sans-mono), "Spline Sans Mono", monospace',
 };
 
+const OPTIONAL_GOOGLE_FONT_SPECS: Record<string, string> = {
+  Outfit: "Outfit:wght@400;500;600;700",
+  Poppins: "Poppins:wght@400;500;600;700",
+  Montserrat: "Montserrat:wght@400;500;600;700",
+  "DM Sans": "DM+Sans:wght@400;500;600;700",
+  Lato: "Lato:wght@400;700",
+  "Open Sans": "Open+Sans:wght@400;500;600;700",
+  Roboto: "Roboto:wght@400;500;700",
+  "JetBrains Mono": "JetBrains+Mono:wght@400;500;600;700",
+};
+
 export function resolveFontCssValue(fontName: string | null | undefined, fallback: string): string {
-  if (!fontName) return FONT_CSS_MAP[fallback] ?? fallback;
-  return FONT_CSS_MAP[fontName] ?? FONT_CSS_MAP[fallback] ?? fallback;
+  const target = fontName || fallback;
+  if (CORE_FONT_CSS_MAP[target]) {
+    return CORE_FONT_CSS_MAP[target];
+  }
+  if (OPTIONAL_GOOGLE_FONT_SPECS[target]) {
+    const isMono = target.toLowerCase().includes("mono");
+    return isMono
+      ? `"${target}", var(--font-spline-sans-mono), monospace`
+      : `"${target}", var(--font-plus-jakarta), var(--font-inter), sans-serif`;
+  }
+  return CORE_FONT_CSS_MAP[fallback] ?? fallback;
+}
+
+export function buildOptionalFontsStylesheetUrl(fontNames: Array<string | null | undefined>): string | null {
+  const specs = Array.from(
+    new Set(
+      fontNames
+        .map((name) => (name ? OPTIONAL_GOOGLE_FONT_SPECS[name] : undefined))
+        .filter((spec): spec is string => Boolean(spec))
+    )
+  );
+  if (specs.length === 0) return null;
+  return `https://fonts.googleapis.com/css2?${specs.map((s) => `family=${s}`).join("&")}&display=swap`;
 }
