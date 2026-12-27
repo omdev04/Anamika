@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { prisma } from "@/lib/db";
 
 export interface StoragePutResult {
   key: string;
@@ -66,6 +67,75 @@ function resolveLocalUploadPath(sanitizedKey: string): string {
 
 function sha256Hex(data: Buffer | string): string {
   return crypto.createHash("sha256").update(data).digest("hex");
+}
+
+let storedAssetsTableReady = false;
+
+async function ensureStoredAssetsTable(): Promise<boolean> {
+  if (process.env.VITEST || process.env.NODE_ENV === "test" || !process.env.DATABASE_URL) {
+    return false;
+  }
+  if (storedAssetsTableReady) return true;
+  try {
+    await prisma.$executeRawUnsafe(
+      "CREATE TABLE IF NOT EXISTS `stored_assets` (`storage_key` VARCHAR(255) NOT NULL PRIMARY KEY, `content_type` VARCHAR(120) NOT NULL, `data` LONGBLOB NOT NULL, `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3))"
+    );
+    storedAssetsTableReady = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function readStoredAssetFromDb(
+  rawKey: string
+): Promise<{ contentType: string; data: Buffer } | null> {
+  const sanitizedKey = sanitizeStorageKey(rawKey);
+  if (!(await ensureStoredAssetsTable())) return null;
+  try {
+    const rows = await prisma.$queryRawUnsafe<Array<{ content_type: string; data: Uint8Array | Buffer }>>(
+      "SELECT `content_type`, `data` FROM `stored_assets` WHERE `storage_key` = ? LIMIT 1",
+      sanitizedKey
+    );
+    const row = rows[0];
+    if (!row?.data) return null;
+    return {
+      contentType: row.content_type || "application/octet-stream",
+      data: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function saveStoredAssetToDb(
+  sanitizedKey: string,
+  contentType: string,
+  buffer: Buffer
+): Promise<void> {
+  if (!(await ensureStoredAssetsTable())) return;
+  try {
+    await prisma.$executeRawUnsafe(
+      "INSERT INTO `stored_assets` (`storage_key`, `content_type`, `data`, `updated_at`) VALUES (?, ?, ?, NOW(3)) ON DUPLICATE KEY UPDATE `content_type` = VALUES(`content_type`), `data` = VALUES(`data`), `updated_at` = NOW(3)",
+      sanitizedKey,
+      contentType,
+      buffer
+    );
+  } catch {
+    // Non-fatal fallback if DB connection is temporarily unavailable
+  }
+}
+
+async function deleteStoredAssetFromDb(sanitizedKey: string): Promise<void> {
+  if (!(await ensureStoredAssetsTable())) return;
+  try {
+    await prisma.$executeRawUnsafe(
+      "DELETE FROM `stored_assets` WHERE `storage_key` = ?",
+      sanitizedKey
+    );
+  } catch {
+    // Non-fatal
+  }
 }
 
 function hmacSha256(key: Buffer | string, data: string): Buffer {
@@ -232,6 +302,7 @@ export const storageAdapter: StorageAdapter = {
     const targetPath = resolveLocalUploadPath(sanitizedKey);
     await fs.mkdir(path.dirname(targetPath), { recursive: true });
     await fs.writeFile(targetPath, buffer);
+    await saveStoredAssetToDb(sanitizedKey, contentType, buffer);
     return {
       key: sanitizedKey,
       url: `/api/uploads/${sanitizedKey}`,
@@ -256,5 +327,6 @@ export const storageAdapter: StorageAdapter = {
         throw err;
       }
     }
+    await deleteStoredAssetFromDb(sanitizedKey);
   },
 };

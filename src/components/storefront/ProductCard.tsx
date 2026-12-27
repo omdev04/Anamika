@@ -109,13 +109,12 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
   const primaryImage = product.images?.[0];
   const categoryName = product.categories?.[0]?.category.name;
   const categorySlug = product.categories?.[0]?.category.slug;
-  const displayImageUrl =
-    primaryImage?.url ||
-    getProductFallbackImage({
-      categorySlug,
-      categoryName,
-      productName: product.name,
-    });
+  const fallbackImageUrl = getProductFallbackImage({
+    categorySlug,
+    categoryName,
+    productName: product.name,
+  });
+  const displayImageUrl = primaryImage?.url || fallbackImageUrl;
 
   const sliderImages =
     product.images && product.images.length > 0
@@ -168,7 +167,11 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
         href={`/product/${product.slug}`}
         className="relative aspect-[4/5] w-full overflow-hidden bg-brand-mint/30"
       >
-        <ProductCardImageSlider images={sliderImages} productName={product.name} />
+        <ProductCardImageSlider
+          images={sliderImages}
+          productName={product.name}
+          fallbackUrl={fallbackImageUrl}
+        />
 
         {badgeLabel && (
           <span

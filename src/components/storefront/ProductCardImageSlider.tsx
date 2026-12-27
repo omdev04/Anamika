@@ -10,6 +10,7 @@ interface CardImageSlide {
 interface ProductCardImageSliderProps {
   images: CardImageSlide[];
   productName: string;
+  fallbackUrl?: string;
 }
 
 /**
@@ -19,9 +20,17 @@ interface ProductCardImageSliderProps {
 export function ProductCardImageSlider({
   images,
   productName,
+  fallbackUrl = "/images/categories/doctor-aprons.png",
 }: ProductCardImageSliderProps) {
   const [hovered, setHovered] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+
+  const resolveSrc = (url: string) => (failedUrls[url] ? fallbackUrl : url);
+  const markFailed = (url: string) => {
+    if (url === fallbackUrl) return;
+    setFailedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
 
   const count = images.length;
 
@@ -56,9 +65,10 @@ export function ProductCardImageSlider({
     return (
       // eslint-disable-next-line @next/next/img-element
       <img
-        src={images[0].url}
+        src={resolveSrc(images[0].url)}
         alt={images[0].alt || productName}
         loading="lazy"
+        onError={() => markFailed(images[0].url)}
         className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.03]"
       />
     );
@@ -76,10 +86,11 @@ export function ProductCardImageSlider({
           // eslint-disable-next-line @next/next/img-element
           <img
             key={`${img.url}-${idx}`}
-            src={img.url}
+            src={resolveSrc(img.url)}
             alt={img.alt || productName}
             aria-hidden={!isActive}
             loading={idx === 0 ? "lazy" : "eager"}
+            onError={() => markFailed(img.url)}
             className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ease-out ${
               isActive ? "opacity-100" : "pointer-events-none opacity-0"
             }`}

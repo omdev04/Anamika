@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { getLocalUploadsRoot } from "@/lib/storage";
+import { getLocalUploadsRoot, readStoredAssetFromDb } from "@/lib/storage";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".png": "image/png",
@@ -35,17 +35,37 @@ export async function GET(
     return NextResponse.json({ error: "Invalid asset path" }, { status: 400 });
   }
 
-  // Fallback check: if UPLOAD_DIR is set separately, also check public/uploads for older files
   let buffer: Buffer | null = null;
+  let dbContentType: string | null = null;
+
   try {
     buffer = await fs.readFile(targetPath);
   } catch {
     const publicFallback = path.resolve(process.cwd(), "public", "uploads", ...key);
-    if (publicFallback !== targetPath && publicFallback.startsWith(path.resolve(process.cwd(), "public", "uploads") + path.sep)) {
+    if (
+      publicFallback !== targetPath &&
+      publicFallback.startsWith(path.resolve(process.cwd(), "public", "uploads") + path.sep)
+    ) {
       try {
         buffer = await fs.readFile(publicFallback);
       } catch {
         buffer = null;
+      }
+    }
+  }
+
+  // Persistent DB fallback: survives container rebuilds & redeploys on Render/Vercel
+  if (!buffer) {
+    const dbAsset = await readStoredAssetFromDb(key.join("/"));
+    if (dbAsset) {
+      buffer = dbAsset.data;
+      dbContentType = dbAsset.contentType;
+      // Re-hydrate local disk cache best-effort
+      try {
+        await fs.mkdir(path.dirname(targetPath), { recursive: true });
+        await fs.writeFile(targetPath, buffer);
+      } catch {
+        // Ignore read-only filesystem errors
       }
     }
   }
@@ -55,7 +75,7 @@ export async function GET(
   }
 
   const ext = path.extname(targetPath).toLowerCase();
-  const contentType = MIME_BY_EXT[ext] ?? "application/octet-stream";
+  const contentType = dbContentType || MIME_BY_EXT[ext] || "application/octet-stream";
 
   return new NextResponse(new Uint8Array(buffer), {
     status: 200,
