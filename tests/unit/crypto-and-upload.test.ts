@@ -471,7 +471,7 @@ describe("storageAdapter (local fallback)", () => {
     const data = makePngBuffer(32);
     const saved = await storageAdapter.putObject(testKey, data, "image/png");
     expect(saved.key).toBe(testKey);
-    expect(saved.url).toBe(`/uploads/${testKey}`);
+    expect(saved.url).toBe(`/api/uploads/${testKey}`);
 
     const readBack = await fs.readFile(localPath);
     expect(readBack.equals(data)).toBe(true);

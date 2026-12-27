@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { BrandingStatus } from "@prisma/client";
 import { z } from "zod";
+import { invalidateCacheTags } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import {
   ALLOWED_BODY_FONTS,
@@ -54,7 +55,8 @@ const safeAssetUrlSchema = z
     (val) =>
       val === "" ||
       (!val.includes("..") &&
-        (val.startsWith("/uploads/") ||
+        (val.startsWith("/api/uploads/") ||
+          val.startsWith("/uploads/") ||
           val.startsWith("/images/") ||
           val === "/favicon.png" ||
           val === "/favicon.ico" ||
@@ -133,6 +135,7 @@ function parseTokensJson(raw: string | null | undefined): ThemeTokens {
 }
 
 function safeRevalidateStorefront() {
+  invalidateCacheTags(["branding"]);
   try {
     revalidatePath("/", "layout");
   } catch {

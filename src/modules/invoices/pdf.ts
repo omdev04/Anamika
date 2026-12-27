@@ -125,14 +125,22 @@ function formatAddressLines(addr: ParsedAddress): string[] {
 }
 
 async function readStoredBuffer(urlOrPath: string): Promise<Buffer | null> {
-  if (urlOrPath.startsWith("/uploads/")) {
-    const relativeKey = urlOrPath.replace(/^\/+/, "");
-    const localPath = path.resolve(process.cwd(), "public", relativeKey);
-    try {
-      return await fs.readFile(localPath);
-    } catch {
-      return null;
+  if (urlOrPath.startsWith("/api/uploads/") || urlOrPath.startsWith("/uploads/")) {
+    const relativeKey = urlOrPath
+      .replace(/^\/api\/uploads\//, "")
+      .replace(/^\/uploads\//, "");
+    const customRoot = process.env.UPLOAD_DIR?.trim()
+      ? path.resolve(process.env.UPLOAD_DIR.trim(), relativeKey)
+      : null;
+    const publicPath = path.resolve(process.cwd(), "public", "uploads", relativeKey);
+    for (const candidate of [customRoot, publicPath].filter((p): p is string => Boolean(p))) {
+      try {
+        return await fs.readFile(candidate);
+      } catch {
+        // try next
+      }
     }
+    return null;
   }
 
   if (urlOrPath.startsWith("http://") || urlOrPath.startsWith("https://")) {

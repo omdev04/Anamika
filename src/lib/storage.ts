@@ -48,8 +48,13 @@ function sanitizeStorageKey(rawKey: string): string {
   return segments.join("/");
 }
 
+export function getLocalUploadsRoot(): string {
+  const customDir = process.env.UPLOAD_DIR?.trim();
+  return customDir ? path.resolve(customDir) : path.resolve(process.cwd(), "public", "uploads");
+}
+
 function resolveLocalUploadPath(sanitizedKey: string): string {
-  const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");
+  const uploadsRoot = getLocalUploadsRoot();
   const targetPath = path.resolve(uploadsRoot, sanitizedKey);
 
   if (targetPath !== uploadsRoot && !targetPath.startsWith(uploadsRoot + path.sep)) {
@@ -229,7 +234,7 @@ export const storageAdapter: StorageAdapter = {
     await fs.writeFile(targetPath, buffer);
     return {
       key: sanitizedKey,
-      url: `/uploads/${sanitizedKey}`,
+      url: `/api/uploads/${sanitizedKey}`,
     };
   },
 

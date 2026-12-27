@@ -28,6 +28,7 @@ import {
   type ThemeTokenKey,
   type ThemeTokens,
 } from "@/modules/branding/tokens";
+import { resolveFontCssValue } from "@/lib/fonts";
 
 const TOKEN_LABELS: Record<ThemeTokenKey, { label: string; hint: string }> = {
   primary: { label: "Primary", hint: "Headings & brand anchors" },
@@ -78,12 +79,21 @@ export function AppearanceEditor({
   }, [tokens, allHexValid]);
 
   const previewVars = useMemo(() => {
-    try {
-      return themeTokensToCssVars(tokens) as CSSProperties;
-    } catch {
-      return themeTokensToCssVars(DEFAULT_THEME_TOKENS) as CSSProperties;
-    }
-  }, [tokens]);
+    const base = (() => {
+      try {
+        return themeTokensToCssVars(tokens);
+      } catch {
+        return themeTokensToCssVars(DEFAULT_THEME_TOKENS);
+      }
+    })();
+    return {
+      ...base,
+      "--font-heading": resolveFontCssValue(headingFont, DEFAULT_TYPOGRAPHY.headingFont),
+      "--font-sans": resolveFontCssValue(bodyFont, DEFAULT_TYPOGRAPHY.bodyFont),
+      "--font-mono": resolveFontCssValue(monoFont, DEFAULT_TYPOGRAPHY.monoFont),
+      fontFamily: resolveFontCssValue(bodyFont, DEFAULT_TYPOGRAPHY.bodyFont),
+    } as CSSProperties;
+  }, [tokens, headingFont, bodyFont, monoFont]);
 
   async function refreshWorkspace(syncDraft = false) {
     const res = await fetch("/api/admin/branding", { cache: "no-store" });
@@ -550,7 +560,7 @@ export function AppearanceEditor({
                 </select>
               </label>
               <label className="block text-xs font-semibold text-brand-primary">
-                Mono Font
+                Price &amp; Code Font
                 <select
                   value={monoFont}
                   onChange={(e) => setMonoFont(e.target.value)}

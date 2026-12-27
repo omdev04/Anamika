@@ -32,9 +32,9 @@ const config: Config = {
         charcoal: "var(--color-text)",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "sans-serif"],
-        heading: ["var(--font-inter)", "Inter", "sans-serif"],
-        mono: ["var(--font-spline-sans-mono)", "Spline Sans Mono", "monospace"],
+        sans: ["var(--font-sans)", "var(--font-inter)", "sans-serif"],
+        heading: ["var(--font-heading)", "var(--font-plus-jakarta)", "sans-serif"],
+        mono: ["var(--font-mono)", "var(--font-plus-jakarta)", "monospace"],
       },
       borderRadius: {
         sm: "8px",

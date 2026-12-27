@@ -1,6 +1,8 @@
 import { BrandingStatus } from "@prisma/client";
 import { cachedQuery } from "@/lib/cache";
 import { prisma } from "@/lib/db";
+import { resolveFontCssValue } from "@/lib/fonts";
+import { DEFAULT_TYPOGRAPHY } from "./constants";
 import {
   DEFAULT_THEME_TOKENS,
   themeTokensSchema,
@@ -35,7 +37,24 @@ export const DEFAULT_BRANDING: StoreBrandingData = {
 export interface PublishedThemeAndBranding {
   branding: StoreBrandingData;
   tokens: ThemeTokens;
+  typography: {
+    headingFont: string;
+    bodyFont: string;
+    monoFont: string;
+  };
   cssVars: Record<string, string>;
+}
+
+function buildTypographyCssVars(typography: {
+  headingFont: string;
+  bodyFont: string;
+  monoFont: string;
+}): Record<string, string> {
+  return {
+    "--font-heading": resolveFontCssValue(typography.headingFont, DEFAULT_TYPOGRAPHY.headingFont),
+    "--font-sans": resolveFontCssValue(typography.bodyFont, DEFAULT_TYPOGRAPHY.bodyFont),
+    "--font-mono": resolveFontCssValue(typography.monoFont, DEFAULT_TYPOGRAPHY.monoFont),
+  };
 }
 
 /**
@@ -48,7 +67,11 @@ export async function getPublishedThemeAndBranding(): Promise<PublishedThemeAndB
     return {
       branding: DEFAULT_BRANDING,
       tokens: DEFAULT_THEME_TOKENS,
-      cssVars: themeTokensToCssVars(DEFAULT_THEME_TOKENS),
+      typography: { ...DEFAULT_TYPOGRAPHY },
+      cssVars: {
+        ...themeTokensToCssVars(DEFAULT_THEME_TOKENS),
+        ...buildTypographyCssVars(DEFAULT_TYPOGRAPHY),
+      },
     };
   }
 
@@ -57,6 +80,9 @@ export async function getPublishedThemeAndBranding(): Promise<PublishedThemeAndB
     async () => {
       let branding = DEFAULT_BRANDING;
       let tokens = DEFAULT_THEME_TOKENS;
+      let typography: { headingFont: string; bodyFont: string; monoFont: string } = {
+        ...DEFAULT_TYPOGRAPHY,
+      };
 
       try {
         const [brandingRow, themeRow] = await Promise.all([
@@ -91,6 +117,13 @@ export async function getPublishedThemeAndBranding(): Promise<PublishedThemeAndB
             tokens = parsedTokens.data;
           }
         }
+        if (themeRow) {
+          typography = {
+            headingFont: themeRow.headingFont || DEFAULT_TYPOGRAPHY.headingFont,
+            bodyFont: themeRow.bodyFont || DEFAULT_TYPOGRAPHY.bodyFont,
+            monoFont: themeRow.monoFont || DEFAULT_TYPOGRAPHY.monoFont,
+          };
+        }
       } catch {
         // Graceful fallback when MySQL is unavailable during build or preview
       }
@@ -98,7 +131,11 @@ export async function getPublishedThemeAndBranding(): Promise<PublishedThemeAndB
       return {
         branding,
         tokens,
-        cssVars: themeTokensToCssVars(tokens),
+        typography,
+        cssVars: {
+          ...themeTokensToCssVars(tokens),
+          ...buildTypographyCssVars(typography),
+        },
       };
     },
     { revalidate: 120, tags: ["branding"] }

@@ -2,28 +2,35 @@ import type { StoreBrandingData } from "./service";
 import type { ThemeTokens } from "./tokens";
 
 export const ALLOWED_HEADING_FONTS = [
-  "Poppins",
   "Plus Jakarta Sans",
-  "Inter",
+  "Outfit",
+  "Poppins",
+  "Montserrat",
   "DM Sans",
+  "Inter",
 ] as const;
 
 export const ALLOWED_BODY_FONTS = [
-  "Lato",
   "Inter",
+  "Plus Jakarta Sans",
+  "DM Sans",
+  "Lato",
   "Open Sans",
   "Roboto",
 ] as const;
 
 export const ALLOWED_MONO_FONTS = [
-  "Spline Sans Mono",
+  "Plus Jakarta Sans",
+  "DM Sans",
+  "Inter",
   "JetBrains Mono",
+  "Spline Sans Mono",
 ] as const;
 
 export const DEFAULT_TYPOGRAPHY = {
-  headingFont: "Poppins",
-  bodyFont: "Lato",
-  monoFont: "Spline Sans Mono",
+  headingFont: "Plus Jakarta Sans",
+  bodyFont: "Inter",
+  monoFont: "Plus Jakarta Sans",
 } as const;
 
 export interface ThemeVersionItem {
