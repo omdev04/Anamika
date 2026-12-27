@@ -10,9 +10,10 @@ import { GUEST_CART_COOKIE_NAME } from "@/modules/cart/service";
 async function safeGetSessionAndCartCount(): Promise<{
   cartCount: number;
   isLoggedIn: boolean;
+  customerName: string | null;
 }> {
   if (!process.env.DATABASE_URL) {
-    return { cartCount: 0, isLoggedIn: false };
+    return { cartCount: 0, isLoggedIn: false, customerName: null };
   }
 
   try {
@@ -20,33 +21,35 @@ async function safeGetSessionAndCartCount(): Promise<{
     const guestToken = cookieStore.get(GUEST_CART_COOKIE_NAME)?.value;
     const sessionUser = await getSessionUser().catch(() => null);
     const customerId = sessionUser?.type === "CUSTOMER" ? sessionUser.id : undefined;
+    const customerName = sessionUser?.type === "CUSTOMER" ? sessionUser.name : null;
     const isLoggedIn = Boolean(customerId);
 
     if (!customerId && !guestToken) {
-      return { cartCount: 0, isLoggedIn };
+      return { cartCount: 0, isLoggedIn, customerName };
     }
 
     const cart = customerId
       ? await prisma.cart.findFirst({
-          where: { customerId },
-          orderBy: { updatedAt: "desc" },
-          select: { items: { select: { quantity: true } } },
-        })
+        where: { customerId },
+        orderBy: { updatedAt: "desc" },
+        select: { items: { select: { quantity: true } } },
+      })
       : await prisma.cart.findUnique({
-          where: { guestToken: guestToken! },
-          select: { items: { select: { quantity: true } } },
-        });
+        where: { guestToken: guestToken! },
+        select: { items: { select: { quantity: true } } },
+      });
 
     if (!cart) {
-      return { cartCount: 0, isLoggedIn };
+      return { cartCount: 0, isLoggedIn, customerName };
     }
 
     return {
       cartCount: cart.items.reduce((sum, item) => sum + item.quantity, 0),
       isLoggedIn,
+      customerName,
     };
   } catch {
-    return { cartCount: 0, isLoggedIn: false };
+    return { cartCount: 0, isLoggedIn: false, customerName: null };
   }
 }
 
@@ -55,7 +58,7 @@ export default async function StorefrontLayout({
 }: {
   children: ReactNode;
 }) {
-  const [{ branding }, { cartCount, isLoggedIn }] = await Promise.all([
+  const [{ branding }, { cartCount, isLoggedIn, customerName }] = await Promise.all([
     getPublishedThemeAndBranding(),
     safeGetSessionAndCartCount(),
   ]);
@@ -64,7 +67,12 @@ export default async function StorefrontLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-brand-bg text-brand-text">
-      <Header branding={branding} cartCount={cartCount} isLoggedIn={isLoggedIn} />
+      <Header
+        branding={branding}
+        cartCount={cartCount}
+        isLoggedIn={isLoggedIn}
+        customerName={customerName}
+      />
       <main className="flex-1">{children}</main>
       <Footer branding={branding} />
       <a

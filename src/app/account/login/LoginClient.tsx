@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 
 export function LoginClient({ nextUrl }: { nextUrl?: string }) {
   const router = useRouter();
@@ -12,6 +12,7 @@ export function LoginClient({ nextUrl }: { nextUrl?: string }) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,7 +90,7 @@ export function LoginClient({ nextUrl }: { nextUrl?: string }) {
       }
       setResetMessage(
         json.message ||
-          "If an account exists for this email, a password reset link has been sent."
+        "If an account exists for this email, a password reset link has been sent."
       );
     } catch {
       setResetError("Network error. Please try again.");
@@ -219,16 +220,31 @@ export function LoginClient({ nextUrl }: { nextUrl?: string }) {
                       Forgot password?
                     </button>
                   </div>
-                  <input
-                    id="login-password"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="mt-1.5 min-h-[46px] w-full rounded-xl border border-brand-border bg-brand-bg px-4 text-sm text-brand-text focus:border-brand-secondary focus:bg-white focus:outline-none"
-                  />
+                  <div className="relative mt-1.5">
+                    <input
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="min-h-[46px] w-full rounded-xl border border-brand-border bg-brand-bg px-4 pr-12 text-sm text-brand-text focus:border-brand-secondary focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-xl text-brand-secondary hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <button

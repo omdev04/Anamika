@@ -59,6 +59,25 @@ test.describe("Storefront mobile-first responsiveness", () => {
     await expect(page.locator("table").first()).toBeVisible();
   });
 
+  for (const { route, passwordId } of [
+    { route: "/account/login", passwordId: "login-password" },
+    { route: "/account/register", passwordId: "register-password" },
+  ]) {
+    test(`${route} can show and hide the password`, async ({ page }) => {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+
+      const password = page.locator(`#${passwordId}`);
+      await password.fill("sample-password");
+      await page.getByRole("button", { name: "Show password" }).click();
+      await expect(password).toHaveAttribute("type", "text");
+      await expect(password).toHaveValue("sample-password");
+
+      await page.getByRole("button", { name: "Hide password" }).click();
+      await expect(password).toHaveAttribute("type", "password");
+      await expect(password).toHaveValue("sample-password");
+    });
+  }
+
   test("product detail route handles graceful fallback or seeded product", async ({ page }) => {
     const response = await page.goto("/product/classic-cotton-medical-apron", {
       waitUntil: "domcontentloaded",

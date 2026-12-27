@@ -9,6 +9,15 @@ export interface FilterOption {
   value: string;
 }
 
+export interface ActiveFilterValues {
+  category?: string;
+  profession?: string;
+  size?: string;
+  colour?: string;
+  material?: string;
+  fitting?: string;
+}
+
 interface FilterDrawerProps {
   categories: FilterOption[];
   professions: FilterOption[];
@@ -17,6 +26,9 @@ interface FilterDrawerProps {
   materials?: FilterOption[];
   fittings?: FilterOption[];
   totalCount: number;
+  activeFilters?: ActiveFilterValues;
+  onFilterChange?: (key: keyof ActiveFilterValues, value: string) => void;
+  onClearAll?: () => void;
 }
 
 function FilterCheckList({
@@ -79,6 +91,9 @@ export function FilterDrawer({
   materials = [],
   fittings = [],
   totalCount,
+  activeFilters,
+  onFilterChange,
+  onClearAll,
 }: FilterDrawerProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
@@ -89,12 +104,18 @@ export function FilterDrawer({
     setMobileOpen(false);
   }, [pathname, searchParams]);
 
-  const currentCategory = searchParams.get("category") ?? "";
-  const currentProfession = searchParams.get("profession") ?? "";
-  const currentSize = searchParams.get("size") ?? "";
-  const currentColour = searchParams.get("colour") ?? "";
-  const currentMaterial = searchParams.get("material") ?? "";
-  const currentFitting = searchParams.get("fitting") ?? "";
+  const currentCategory =
+    activeFilters?.category ??
+    searchParams.get("category") ??
+    (pathname.startsWith("/category/") ? pathname.replace("/category/", "").split("/")[0] : "");
+  const currentProfession =
+    activeFilters?.profession ??
+    searchParams.get("profession") ??
+    (pathname.startsWith("/profession/") ? pathname.replace("/profession/", "").split("/")[0] : "");
+  const currentSize = activeFilters?.size ?? (searchParams.get("size") ?? "");
+  const currentColour = activeFilters?.colour ?? (searchParams.get("colour") ?? "");
+  const currentMaterial = activeFilters?.material ?? (searchParams.get("material") ?? "");
+  const currentFitting = activeFilters?.fitting ?? (searchParams.get("fitting") ?? "");
 
   const activeCount = [
     currentCategory,
@@ -105,8 +126,28 @@ export function FilterDrawer({
     currentFitting,
   ].filter(Boolean).length;
 
-  const updateParam = (key: string, value: string) => {
+  const updateParam = (key: keyof ActiveFilterValues, value: string) => {
+    if (onFilterChange) {
+      onFilterChange(key, value);
+      return;
+    }
     const next = new URLSearchParams(searchParams.toString());
+    if (key === "category" && pathname.startsWith("/category/")) {
+      next.delete("category");
+      next.delete("page");
+      const qs = next.toString();
+      const target = value ? `/category/${encodeURIComponent(value)}` : "/shop";
+      router.push(qs ? `${target}?${qs}` : target);
+      return;
+    }
+    if (key === "profession" && pathname.startsWith("/profession/")) {
+      next.delete("profession");
+      next.delete("page");
+      const qs = next.toString();
+      const target = value ? `/profession/${encodeURIComponent(value)}` : "/shop";
+      router.push(qs ? `${target}?${qs}` : target);
+      return;
+    }
     if (value) {
       next.set(key, value);
     } else {
@@ -118,7 +159,11 @@ export function FilterDrawer({
   };
 
   const clearAll = () => {
-    router.push(pathname);
+    if (onClearAll) {
+      onClearAll();
+      return;
+    }
+    router.push(pathname.startsWith("/category/") || pathname.startsWith("/profession/") ? "/shop" : pathname);
   };
 
   const filterBody = (

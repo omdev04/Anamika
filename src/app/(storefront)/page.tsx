@@ -172,9 +172,9 @@ export default async function HomePage() {
     cmsData.testimonials.length > 0 ? cmsData.testimonials.slice(0, 3) : FALLBACK_TESTIMONIALS;
 
   const HERO_PALETTES = [
-    { bgColor: "#6B122D", waveColor: "#9B2B57" },
-    { bgColor: "#0B2F63", waveColor: "#1D4E89" },
-    { bgColor: "#5E1031", waveColor: "#8B224B" },
+    { bgColor: "#F4B8CC", waveColor: "#E89CB6" },
+    { bgColor: "#F0AEC4", waveColor: "#E491AD" },
+    { bgColor: "#ECA5BD", waveColor: "#DF87A5" },
   ];
 
   const heroBanners = cmsData.banners.filter((b) => b.placement === "HERO");
@@ -211,8 +211,8 @@ export default async function HomePage() {
           imageUrl: "/images/hero-slide-1.jpg",
           imageAlt: "Indian doctors wearing tailored pure-white cotton medical aprons",
           badgeText: "Aprons Collection",
-          bgColor: "#6B122D",
-          waveColor: "#9B2B57",
+          bgColor: "#F4B8CC",
+          waveColor: "#E89CB6",
         },
         {
           id: "slide-scrubs",
@@ -227,8 +227,8 @@ export default async function HomePage() {
           imageUrl: "/images/hero-slide-2.jpg",
           imageAlt: "Surgeons and OT staff in deep burgundy and clinical teal scrub suits",
           badgeText: "Scrubs & Accessories",
-          bgColor: "#0B2F63",
-          waveColor: "#1D4E89",
+          bgColor: "#F0AEC4",
+          waveColor: "#E491AD",
         },
         {
           id: "slide-nursing",
@@ -243,8 +243,8 @@ export default async function HomePage() {
           imageUrl: "/images/hero-slide-3.jpg",
           imageAlt: "Matron and staff nurse in camel and white stitched uniforms with brass name plates",
           badgeText: "Medical & Professional Wear",
-          bgColor: "#5E1031",
-          waveColor: "#8B224B",
+          bgColor: "#ECA5BD",
+          waveColor: "#DF87A5",
         },
       ];
 

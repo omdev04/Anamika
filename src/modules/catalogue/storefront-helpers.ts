@@ -1,6 +1,7 @@
 import { PublishStatus } from "@prisma/client";
 import { cachedQuery } from "@/lib/cache";
 import { prisma } from "@/lib/db";
+import type { ElasticCatalogProduct } from "@/lib/elastic-search";
 import {
   getProductDetailBySlug,
   queryStorefrontProducts,
@@ -207,5 +208,125 @@ export async function safeGetPolicyPage(slug: string) {
       }
     },
     { revalidate: 120, tags: ["cms"] }
+  );
+}
+
+/**
+ * Loads the published storefront catalogue once per cache window (120s) for
+ * Elastic-style fuzzy search & instant facet filtering with zero per-keystroke DB hits.
+ */
+export async function safeGetAllStorefrontCatalogForSearch(): Promise<ElasticCatalogProduct[]> {
+  if (!process.env.DATABASE_URL) return [];
+  return cachedQuery(
+    ["storefront-elastic-catalog-v1"],
+    async () => {
+      try {
+        const rows = await prisma.product.findMany({
+          where: { status: PublishStatus.PUBLISHED, archivedAt: null },
+          orderBy: { createdAt: "desc" },
+          include: {
+            images: {
+              orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+              take: 6,
+            },
+            categories: {
+              include: {
+                category: { select: { id: true, name: true, slug: true } },
+              },
+            },
+            professions: {
+              include: {
+                profession: { select: { id: true, name: true, slug: true } },
+              },
+            },
+            attributeValues: {
+              where: { attributeValue: { archivedAt: null } },
+              select: {
+                attributeValue: {
+                  select: {
+                    id: true,
+                    value: true,
+                    slug: true,
+                    hexCode: true,
+                    sortOrder: true,
+                    attribute: { select: { slug: true } },
+                  },
+                },
+              },
+            },
+            variants: {
+              where: { archivedAt: null, isActive: true },
+              select: {
+                id: true,
+                sku: true,
+                price: true,
+                compareAtPrice: true,
+                inventory: {
+                  select: {
+                    quantityOnHand: true,
+                    reservedQuantity: true,
+                    allowBackorder: true,
+                  },
+                },
+              },
+            },
+            _count: { select: { reviews: true } },
+          },
+        });
+
+        return rows.map((p) => ({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          shortDescription: p.shortDescription,
+          description: p.description,
+          fabricDetails: p.fabricDetails,
+          isFeatured: p.isFeatured,
+          isCustomisable: p.isCustomisable,
+          createdAt: p.createdAt.toISOString(),
+          reviewsCount: p._count.reviews,
+          basePrice: Number(p.basePrice),
+          compareAtPrice: p.compareAtPrice !== null ? Number(p.compareAtPrice) : null,
+          images: p.images.map((img) => ({
+            url: img.url,
+            altText: img.altText,
+          })),
+          categories: p.categories.map((c) => ({
+            category: c.category,
+          })),
+          professions: p.professions.map((pr) => ({
+            profession: pr.profession,
+          })),
+          attributeValues: p.attributeValues
+            .filter((av) => ["colour", "color"].includes(av.attributeValue.attribute.slug.toLowerCase()))
+            .map((av) => ({
+              attributeValue: {
+                id: av.attributeValue.id,
+                value: av.attributeValue.value,
+                slug: av.attributeValue.slug,
+                hexCode: av.attributeValue.hexCode,
+                sortOrder: av.attributeValue.sortOrder,
+              },
+            })),
+          allAttributes: p.attributeValues.map((av) => ({
+            id: av.attributeValue.id,
+            value: av.attributeValue.value,
+            slug: av.attributeValue.slug,
+            hexCode: av.attributeValue.hexCode,
+            sortOrder: av.attributeValue.sortOrder,
+            attributeSlug: av.attributeValue.attribute.slug,
+          })),
+          variantSkus: p.variants.map((v) => v.sku),
+          variants: p.variants.map((v) => ({
+            id: v.id,
+            price: Number(v.price),
+            inventory: v.inventory,
+          })),
+        }));
+      } catch {
+        return [];
+      }
+    },
+    { revalidate: 120, tags: ["catalogue"] }
   );
 }

@@ -69,81 +69,113 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
   return (
     <section
       aria-label="Featured collections"
-      className="relative w-full overflow-hidden border-b border-brand-border bg-neutral-900 text-white"
+      className="relative w-full overflow-hidden bg-[#460B24] text-white"
       onFocusCapture={() => setManualPaused(true)}
       onBlurCapture={() => setManualPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Full-Width Responsive Image Slider */}
-      <div className="relative h-[280px] w-full sm:h-[360px] lg:h-[460px] xl:h-[500px]">
-        {slides.map((slide, idx) => {
-          const isCurrent = idx === activeIndex;
-          return (
-            // eslint-disable-next-line @next/next/img-element
-            <img
-              key={slide.id}
-              src={slide.imageUrl}
-              alt={slide.imageAlt}
-              aria-hidden={!isCurrent}
-              className={`absolute inset-0 h-full w-full object-cover object-[center_22%] transition-opacity duration-700 ease-out ${
-                isCurrent ? "opacity-100" : "pointer-events-none opacity-0"
-              }`}
-            />
-          );
-        })}
+      {/* Edge-to-Edge Full-Bleed E-Commerce Campaign Slider (No Boxes, No Borders) */}
+      <div className="relative flex w-full flex-col lg:block lg:h-[460px] xl:h-[510px]">
+        {/* Photography Layer: Full width on Mobile top & shifted right on Desktop for unobstructed subjects */}
+        <div className="relative h-60 w-full overflow-hidden sm:h-72 md:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:w-[70%]">
+          {slides.map((slide, idx) => {
+            const isCurrent = idx === activeIndex;
+            return (
+              // eslint-disable-next-line @next/next/img-element
+              <img
+                key={slide.id}
+                src={slide.imageUrl}
+                alt={slide.imageAlt}
+                aria-hidden={!isCurrent}
+                className={`absolute inset-0 h-full w-full object-cover object-[center_20%] transition-all duration-700 ease-out ${isCurrent
+                  ? "opacity-100 scale-100"
+                  : "pointer-events-none opacity-0 scale-[1.02]"
+                  }`}
+              />
+            );
+          })}
 
-        {/* Subtle bottom-left gradient scrim for text readability without covering faces */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent sm:from-black/60 sm:via-black/15"
-        />
+          {/* Mobile/Tablet: Subtle, light bottom edge fade into #460B24 */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#460B24] via-[#460B24]/30 to-transparent lg:hidden"
+          />
 
-        {/* Simple Headline + CTA Button anchored cleanly at bottom-left */}
-        <div className="relative z-10 mx-auto flex h-full max-w-7xl items-end px-4 pb-8 sm:px-8 sm:pb-10 lg:px-12">
-          <div className="max-w-[260px] rounded-xl bg-black/20 p-3 backdrop-blur-[2px] sm:max-w-sm sm:rounded-2xl sm:border sm:border-white/15 sm:p-5 sm:shadow-lg sm:backdrop-blur-md">
-            <h1 className="font-heading text-base font-bold leading-snug tracking-tight text-white drop-shadow-sm sm:text-2xl lg:text-[26px]">
+          {/* Laptop/Desktop: Light-intensity horizontal edge blend (keeps photo crisp & bright) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden lg:block lg:absolute lg:inset-0"
+            style={{
+              background:
+                "linear-gradient(90deg, #460B24 0%, rgba(70,11,36,0.65) 12%, rgba(70,11,36,0.22) 28%, rgba(70,11,36,0) 48%)",
+            }}
+          />
+        </div>
+
+        {/* Editorial Campaign Copy & Dual CTAs */}
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pt-2 pb-12 sm:px-8 sm:pt-3 sm:pb-12 lg:h-full lg:px-14 lg:py-0 xl:px-16">
+          <div className="mx-auto flex max-w-lg flex-col items-center text-center lg:mx-0 lg:max-w-[460px] lg:items-start lg:text-left">
+            <span className="font-heading text-[11px] font-bold uppercase tracking-[0.2em] text-amber-200/95">
+              {current.eyebrow}
+            </span>
+
+            <h1 className="mt-2 font-heading text-2xl font-bold leading-[1.12] tracking-tight text-white sm:text-3xl lg:text-[40px] xl:text-[44px]">
               {current.headline}
-              {current.headlineAccent ? ` ${current.headlineAccent}` : ""}
+              {current.headlineAccent && (
+                <span className="mt-1 block text-amber-200">
+                  {current.headlineAccent}
+                </span>
+              )}
             </h1>
 
-            <div className="mt-2.5 sm:mt-3.5">
+            <p className="mt-3 line-clamp-2 max-w-md text-xs leading-relaxed text-white/80 sm:text-sm">
+              {current.description}
+            </p>
+
+            <div className="mt-5 flex w-full flex-wrap items-center justify-center gap-3 sm:mt-6 lg:w-auto lg:justify-start">
               <Link
                 href={current.ctaHref}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-4 font-heading text-xs font-semibold text-brand-primary shadow-sm transition hover:bg-neutral-100 sm:min-h-[40px] sm:gap-2 sm:px-5 sm:text-sm"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-6 font-heading text-xs font-bold text-[#460B24] shadow-md transition hover:-translate-y-px hover:bg-amber-50 active:translate-y-0 sm:px-7 sm:text-sm"
               >
                 <span>{current.ctaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/bulk-orders"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-white/30 bg-white/5 px-5 font-heading text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/15 sm:text-sm"
+              >
+                Bulk Orders
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Prev / Next Arrows */}
+        {/* Clean Prev / Next Arrows (Laptop/Desktop) */}
         {count > 1 && (
           <>
             <button
               type="button"
               onClick={goPrev}
               aria-label="Previous banner slide"
-              className="absolute left-4 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-black/60 lg:inline-flex"
+              className="absolute left-4 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/25 text-white backdrop-blur-sm transition hover:bg-black/50 lg:inline-flex"
             >
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={goNext}
               aria-label="Next banner slide"
-              className="absolute right-4 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-black/60 lg:inline-flex"
+              className="absolute right-4 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/25 text-white backdrop-blur-sm transition hover:bg-black/50 lg:inline-flex"
             >
-              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </>
         )}
 
-        {/* Slide Dots */}
+        {/* Minimal Bottom Slide Dots */}
         {count > 1 && (
-          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1 backdrop-blur-sm lg:bottom-4">
+          <div className="absolute bottom-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 backdrop-blur-sm lg:bottom-5">
             {slides.map((slide, idx) => (
               <button
                 key={slide.id}
@@ -151,11 +183,10 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
                 aria-label={`Show slide ${idx + 1}: ${slide.badgeText}`}
                 aria-current={idx === activeIndex ? "true" : undefined}
                 onClick={() => setActiveIndex(idx)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  idx === activeIndex
-                    ? "w-5 bg-white"
-                    : "w-1.5 bg-white/50 hover:bg-white/80"
-                }`}
+                className={`h-1.5 rounded-full transition-all duration-300 ${idx === activeIndex
+                  ? "w-6 bg-white"
+                  : "w-1.5 bg-white/45 hover:bg-white/80"
+                  }`}
               />
             ))}
           </div>

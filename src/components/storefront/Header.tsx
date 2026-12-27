@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { getAvatarInitials } from "@/lib/avatar-initials";
 import type { StoreBrandingData } from "@/modules/branding/service";
 import {
   CART_UPDATED_EVENT,
@@ -16,6 +17,7 @@ interface HeaderProps {
   branding: StoreBrandingData;
   cartCount?: number;
   isLoggedIn?: boolean;
+  customerName?: string | null;
 }
 
 const NAV_LINKS = [
@@ -28,9 +30,15 @@ const NAV_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderProps) {
+export function Header({
+  branding,
+  cartCount = 0,
+  isLoggedIn = false,
+  customerName,
+}: HeaderProps) {
   const accountHref = isLoggedIn ? "/account" : "/account/login";
   const accountLabel = isLoggedIn ? "My Account" : "Sign In";
+  const avatarInitials = isLoggedIn ? getAvatarInitials(customerName ?? "") : null;
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -137,11 +145,10 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full border-b bg-white text-brand-text transition-all duration-200 ${
-          isScrolled
+        className={`sticky top-0 z-40 w-full border-b bg-white text-brand-text transition-all duration-200 ${isScrolled
             ? "border-brand-border shadow-sm"
             : "border-brand-border/70"
-        } ${headerVisible || mobileOpen ? "translate-y-0" : "-translate-y-full"}`}
+          } ${headerVisible || mobileOpen ? "translate-y-0" : "-translate-y-full"}`}
       >
         {/* Main Responsive Navbar */}
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
@@ -177,20 +184,21 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
             {/* Right: Minimal Icon-Only Actions */}
             <div className="flex items-center justify-end gap-0.5 sm:gap-1.5">
               <Link
-                href="/shop"
-                aria-label="Search products"
-                className="hidden h-10 w-10 items-center justify-center rounded-full text-brand-primary transition hover:bg-brand-mint/70 sm:inline-flex"
-              >
-                <Search className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
-              </Link>
-
-              <Link
                 href={accountHref}
                 prefetch={true}
                 aria-label={accountLabel}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full text-brand-primary transition hover:bg-brand-mint/70"
               >
-                <User className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
+                {avatarInitials ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-brand-border bg-brand-mint font-heading text-[10px] font-bold text-brand-primary"
+                  >
+                    {avatarInitials}
+                  </span>
+                ) : (
+                  <User className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
+                )}
               </Link>
 
               <Link
@@ -201,9 +209,8 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
                 <ShoppingBag className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
                 {liveCartCount > 0 && (
                   <span
-                    className={`absolute right-1 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-primary px-1 font-mono text-[10px] font-bold leading-none text-white transition-transform duration-300 ${
-                      cartBump ? "scale-125 bg-brand-accent" : "scale-100"
-                    }`}
+                    className={`absolute right-1 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-primary px-1 font-mono text-[10px] font-bold leading-none text-white transition-transform duration-300 ${cartBump ? "scale-125 bg-brand-accent" : "scale-100"
+                      }`}
                   >
                     {liveCartCount > 99 ? "99+" : liveCartCount}
                   </span>
@@ -226,25 +233,23 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
               />
             </Link>
 
-            <nav aria-label="Primary" className="flex items-center gap-1 xl:gap-2">
+            <nav aria-label="Primary" className="flex items-center gap-5 xl:gap-7">
               {NAV_LINKS.map((item) => {
                 const active = isActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`group relative whitespace-nowrap px-3 py-2 font-heading text-[13px] font-semibold tracking-wide transition-colors duration-200 ${
-                      active
+                    className={`group relative whitespace-nowrap py-2 font-heading text-[13.5px] font-semibold tracking-wide transition-colors duration-150 ${active
                         ? "text-brand-primary"
                         : "text-brand-text/75 hover:text-brand-primary"
-                    }`}
+                      }`}
                   >
                     {item.label}
                     <span
                       aria-hidden="true"
-                      className={`absolute inset-x-3 bottom-0.5 h-[2px] origin-left rounded-full bg-brand-primary transition-transform duration-200 ease-out ${
-                        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
-                      }`}
+                      className={`absolute inset-x-0 bottom-0 h-[2px] origin-center rounded-full bg-brand-primary transition-transform duration-200 ${active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                        }`}
                     />
                   </Link>
                 );
@@ -253,33 +258,45 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
 
             <div className="flex shrink-0 items-center gap-1.5">
               <Link
-                href="/shop"
-                aria-label="Search products"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-brand-primary transition hover:bg-brand-mint/70"
+                href="/track-order"
+                className="hidden whitespace-nowrap px-2.5 py-1.5 font-heading text-xs font-semibold text-brand-muted transition hover:text-brand-primary xl:inline-flex"
               >
-                <Search className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
+                Track Order
               </Link>
+
+              <span className="hidden h-4 w-px bg-brand-border xl:inline-block" aria-hidden="true" />
 
               <Link
                 href={accountHref}
                 prefetch={true}
                 aria-label={accountLabel}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-brand-primary transition hover:bg-brand-mint/70"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-brand-primary transition hover:bg-brand-mint/70"
               >
-                <User className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
+                {avatarInitials ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-brand-border bg-brand-mint font-heading text-[10px] font-bold text-brand-primary"
+                  >
+                    {avatarInitials}
+                  </span>
+                ) : (
+                  <User className="h-[18px] w-[18px]" strokeWidth={1.85} aria-hidden="true" />
+                )}
+                <span className="hidden font-heading text-xs font-semibold xl:inline">
+                  {isLoggedIn ? "Account" : "Sign In"}
+                </span>
               </Link>
 
               <Link
                 href="/cart"
                 aria-label={`Cart (${liveCartCount} items)`}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-brand-primary transition duration-150 hover:bg-brand-mint/70 active:scale-90"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-primary transition duration-150 hover:bg-brand-mint/70 active:scale-90"
               >
-                <ShoppingBag className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
+                <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.85} aria-hidden="true" />
                 {liveCartCount > 0 && (
                   <span
-                    className={`absolute right-1 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-primary px-1 font-mono text-[10px] font-bold leading-none text-white transition-transform duration-300 ${
-                      cartBump ? "scale-125 bg-brand-accent" : "scale-100"
-                    }`}
+                    className={`absolute right-0.5 top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-primary px-1 font-mono text-[10px] font-bold leading-none text-white transition-transform duration-300 ${cartBump ? "scale-125 bg-brand-accent" : "scale-100"
+                      }`}
                   >
                     {liveCartCount > 99 ? "99+" : liveCartCount}
                   </span>
@@ -288,7 +305,7 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
 
               <Link
                 href="/bulk-orders"
-                className="ml-2 inline-flex h-9 items-center whitespace-nowrap rounded-full bg-brand-primary px-4 font-heading text-xs font-semibold tracking-wide text-white transition duration-150 hover:-translate-y-px hover:bg-brand-secondary hover:shadow-sm active:translate-y-0 active:scale-95"
+                className="ml-1.5 inline-flex h-9 items-center whitespace-nowrap rounded-full bg-brand-primary px-4 font-heading text-xs font-semibold tracking-wide text-white shadow-xs transition duration-150 hover:bg-brand-secondary active:scale-95"
               >
                 Bulk Orders
               </Link>
@@ -300,9 +317,8 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
       {/* Mobile & Tablet Slide-Over Drawer (smooth slide + backdrop fade) */}
       <div
         aria-hidden={!mobileOpen}
-        className={`fixed inset-0 z-50 transition-opacity duration-300 lg:hidden ${
-          mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
+        className={`fixed inset-0 z-50 transition-opacity duration-300 lg:hidden ${mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+          }`}
       >
         <div
           className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
@@ -312,80 +328,87 @@ export function Header({ branding, cartCount = 0, isLoggedIn = false }: HeaderPr
         <aside
           data-testid="mobile-nav-drawer"
           aria-label="Mobile navigation"
-          className={`fixed inset-y-0 left-0 flex h-dvh w-72 max-w-[82vw] flex-col bg-white p-5 text-brand-text shadow-2xl transition-transform duration-300 ease-out ${
-            mobileOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`fixed inset-y-0 left-0 flex h-dvh w-72 max-w-[82vw] flex-col bg-white p-5 text-brand-text shadow-2xl transition-transform duration-300 ease-out ${mobileOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
         >
-            <div className="flex items-center justify-between border-b border-brand-border pb-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/logo-dark.png"
-                alt={branding.storeName}
-                className="h-11 w-auto object-contain"
-              />
-              <button
-                type="button"
-                data-testid="mobile-menu-close"
-                aria-label="Close navigation menu"
-                onClick={() => setMobileOpen(false)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-brand-primary transition hover:bg-brand-mint"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
+          <div className="flex items-center justify-between border-b border-brand-border pb-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo-dark.png"
+              alt={branding.storeName}
+              className="h-11 w-auto object-contain"
+            />
+            <button
+              type="button"
+              data-testid="mobile-menu-close"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-brand-primary transition hover:bg-brand-mint"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
 
-            <nav className="mt-4 flex flex-1 flex-col gap-0.5 overflow-y-auto">
-              <Link
-                href="/shop"
-                className="mb-2 flex min-h-[42px] items-center gap-2.5 rounded-xl border border-brand-border bg-brand-bg px-3.5 text-sm text-brand-muted transition hover:border-brand-primary/40"
-              >
-                <Search className="h-4 w-4 text-brand-primary" aria-hidden="true" />
-                <span>Search uniforms &amp; aprons...</span>
-              </Link>
+          <nav className="mt-4 flex flex-1 flex-col gap-0.5 overflow-y-auto">
+            <Link
+              href="/shop"
+              className="mb-2 flex min-h-[42px] items-center gap-2.5 rounded-xl border border-brand-border bg-brand-bg px-3.5 text-sm text-brand-muted transition hover:border-brand-primary/40"
+            >
+              <Search className="h-4 w-4 text-brand-primary" aria-hidden="true" />
+              <span>Search uniforms &amp; aprons...</span>
+            </Link>
 
-              {NAV_LINKS.map((item) => {
-                const active = isActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex min-h-[44px] items-center rounded-xl px-3.5 font-heading text-sm font-semibold transition ${
-                      active
-                        ? "bg-brand-primary text-white"
-                        : "text-brand-text hover:bg-brand-mint/70 hover:text-brand-primary"
+            {NAV_LINKS.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex min-h-[44px] items-center rounded-xl px-3.5 font-heading text-sm font-semibold transition ${active
+                      ? "bg-brand-primary text-white"
+                      : "text-brand-text hover:bg-brand-mint/70 hover:text-brand-primary"
                     }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
 
-              <div className="my-2 border-t border-brand-border" />
-              <Link
-                href="/track-order"
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 font-heading text-sm font-medium text-brand-text hover:bg-brand-mint/70 hover:text-brand-primary"
-              >
-                Track Order
-              </Link>
-              <Link
-                href={accountHref}
-                prefetch={true}
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 font-heading text-sm font-medium text-brand-text hover:bg-brand-mint/70 hover:text-brand-primary"
-              >
-                {accountLabel}
-              </Link>
-            </nav>
+            <div className="my-2 border-t border-brand-border" />
+            <Link
+              href="/track-order"
+              className="flex min-h-[44px] items-center rounded-xl px-3.5 font-heading text-sm font-medium text-brand-text hover:bg-brand-mint/70 hover:text-brand-primary"
+            >
+              Track Order
+            </Link>
+            <Link
+              href={accountHref}
+              prefetch={true}
+              aria-label={accountLabel}
+              className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3.5 font-heading text-sm font-medium text-brand-text hover:bg-brand-mint/70 hover:text-brand-primary"
+            >
+              {avatarInitials && (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-mint font-heading text-[10px] font-bold text-brand-primary"
+                >
+                  {avatarInitials}
+                </span>
+              )}
+              {accountLabel}
+            </Link>
+          </nav>
 
-            <div className="mt-4 border-t border-brand-border pt-4">
-              <Link
-                href="/bulk-orders"
-                className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-brand-primary px-4 font-heading text-sm font-semibold text-white transition hover:bg-brand-secondary active:scale-95"
-              >
-                Request Bulk Quote
-              </Link>
-            </div>
-          </aside>
-        </div>
+          <div className="mt-4 border-t border-brand-border pt-4">
+            <Link
+              href="/bulk-orders"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-brand-primary px-4 font-heading text-sm font-semibold text-white transition hover:bg-brand-secondary active:scale-95"
+            >
+              Request Bulk Quote
+            </Link>
+          </div>
+        </aside>
+      </div>
     </>
   );
 }
