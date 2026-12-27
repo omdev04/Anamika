@@ -69,7 +69,7 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
   return (
     <section
       aria-label="Featured collections"
-      className="relative w-full overflow-hidden bg-[#460B24] text-white"
+      className="relative w-full overflow-hidden bg-brand-header text-white"
       onFocusCapture={() => setManualPaused(true)}
       onBlurCapture={() => setManualPaused(false)}
       onTouchStart={handleTouchStart}
@@ -96,10 +96,14 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
             );
           })}
 
-          {/* Mobile/Tablet: Subtle, light bottom edge fade into #460B24 */}
+          {/* Mobile/Tablet: Subtle, light bottom edge fade into brand-header */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#460B24] via-[#460B24]/30 to-transparent lg:hidden"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 lg:hidden"
+            style={{
+              background:
+                "linear-gradient(to top, var(--color-header-bg) 0%, color-mix(in srgb, var(--color-header-bg) 30%, transparent) 50%, transparent 100%)",
+            }}
           />
 
           {/* Laptop/Desktop: Light-intensity horizontal edge blend (keeps photo crisp & bright) */}
@@ -108,7 +112,7 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
             className="pointer-events-none hidden lg:block lg:absolute lg:inset-0"
             style={{
               background:
-                "linear-gradient(90deg, #460B24 0%, rgba(70,11,36,0.65) 12%, rgba(70,11,36,0.22) 28%, rgba(70,11,36,0) 48%)",
+                "linear-gradient(90deg, var(--color-header-bg) 0%, color-mix(in srgb, var(--color-header-bg) 65%, transparent) 12%, color-mix(in srgb, var(--color-header-bg) 22%, transparent) 28%, transparent 48%)",
             }}
           />
         </div>
@@ -136,7 +140,7 @@ export function HeroBannerCarousel({ slides }: HeroBannerCarouselProps) {
             <div className="mt-5 flex w-full flex-wrap items-center justify-center gap-3 sm:mt-6 lg:w-auto lg:justify-start">
               <Link
                 href={current.ctaHref}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-6 font-heading text-xs font-bold text-[#460B24] shadow-md transition hover:-translate-y-px hover:bg-amber-50 active:translate-y-0 sm:px-7 sm:text-sm"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-6 font-heading text-xs font-bold text-brand-header shadow-md transition hover:-translate-y-px hover:bg-amber-50 active:translate-y-0 sm:px-7 sm:text-sm"
               >
                 <span>{current.ctaLabel}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
